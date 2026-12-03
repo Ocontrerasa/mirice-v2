@@ -117,13 +117,16 @@
 <body>
 
   <!-- Contenedor Principal de la App (Aislado para Admin) -->
-  <div id="app-container" aria-live="polite">
+  <div id="app-container">
     
     <!-- 1. Pantalla de Login -->
-    <div id="login-screen" class="login-container">
+    <div id="login-screen" class="login-container" style="overflow-y: auto;">
       <div class="login-card">
+        <div style="text-align:left; margin-bottom:8px;">
+          <a href="./" style="font-size:0.82rem; font-weight:700; color:#047857; text-decoration:none;">← Volver a MiRice</a>
+        </div>
         <img src="assets/branding/Logo oficial de toda la plataforma y proyecto.png" alt="Logo Oficial MiRice" class="logo-admin-login" style="max-width: 90px; object-fit: contain;">
-        <div class="login-logo">Mi<span>Rice</span> Admin</div>
+        <h1 class="login-logo" style="margin:0;">Mi<span>Rice</span> Admin</h1>
         <p class="login-subtitle">Gestión de Convivencia • Liceo de Huara</p>
         
         <div id="login-error" class="error-message" role="alert">Credenciales incorrectas. Intente nuevamente.</div>
@@ -131,7 +134,7 @@
         <form id="admin-login-form" novalidate>
           <div class="form-group">
             <label for="admin-email">RUT Directivo/Funcionario</label>
-            <input type="text" id="admin-email" class="form-control" placeholder="33.333.333-3" required autocomplete="username">
+            <input type="text" id="admin-email" class="form-control" placeholder="12.345.678-9" required autocomplete="username">
           </div>
           <div class="form-group">
             <label for="admin-password">Contraseña</label>
@@ -181,10 +184,10 @@
   </div> <!-- Cierre de app-container (movido aquí para liberar los modales de su desborde) -->
 
   <!-- Modal de Vista y Generación de Acta Imprimible -->
-  <div id="acta-print-modal" class="acta-print-modal" style="display: none;">
-      <div class="acta-modal-header no-print" style="position: sticky; top: 0; z-index: 10000; display: flex; gap: 16px; justify-content: flex-end; padding: 16px; background: rgba(255,255,255,0.95); border-bottom: 1px solid var(--border-card); align-items: center; backdrop-filter: blur(8px); box-shadow: 0 2px 10px rgba(0,0,0,0.1);">
-        <button id="btn-close-acta" class="btn-primary" style="margin-top:0; width:auto; background:#6b7280; border-color:#6b7280;">← Volver a Consola</button>
-        <button id="btn-email-acta-trigger" class="btn-primary" style="margin-top:0; width:auto; background:#10b981; border-color:#10b981;">Enviar por Email ✉️</button>
+  <div id="acta-print-modal" class="acta-print-modal" role="dialog" aria-modal="true" aria-label="Vista de Acta Oficial" style="display: none;">
+      <div class="acta-modal-header no-print" style="position: sticky; top: 0; z-index: 10000; display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; padding: 12px 16px; background: rgba(255,255,255,0.95); border-bottom: 1px solid var(--border-card); align-items: center; backdrop-filter: blur(8px); box-shadow: 0 2px 10px rgba(0,0,0,0.1);">
+        <button id="btn-close-acta" class="btn-primary" style="margin-top:0; width:auto; background:#475569; border-color:#475569;">← Volver a Consola</button>
+        <button id="btn-email-acta-trigger" class="btn-primary" style="margin-top:0; width:auto; background:#047857; border-color:#047857;">Enviar por Email ✉️</button>
         <button id="btn-print-acta-trigger" class="btn-primary" style="margin-top:0; width:auto; background:var(--accent); border-color:var(--accent);">Imprimir Acta Oficial 🖨️</button>
       </div>
       <div class="acta-paper-container" style="padding: 24px; background: #374151; box-sizing: border-box; width: 100%;">
@@ -195,9 +198,9 @@
     </div>
 
     <!-- Modal Flotante para Enviar Acta por Email -->
-    <div id="email-send-modal" class="no-print" style="display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0,0,0,0.7); z-index: 10000; align-items: center; justify-content: center; opacity: 0; transition: opacity 0.3s ease;">
+    <div id="email-send-modal" class="no-print" role="dialog" aria-modal="true" aria-labelledby="email-modal-title" style="display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100dvh; overflow-y: auto; background: rgba(0,0,0,0.7); z-index: 10000; align-items: center; justify-content: center; opacity: 0; transition: opacity 0.3s ease;">
       <div class="modal-card" style="background: var(--bg-card); border: 1px solid var(--border-card); padding: 28px; border-radius: var(--radius-md); max-width: 420px; width: 90%; text-align: center; box-shadow: var(--shadow); position: relative; animation: fadeIn 0.4s ease;">
-        <h4 style="color: var(--primary); font-size: 1.25rem; font-weight: 700; margin-bottom: 8px;">Enviar Acta Oficial ✉️</h4>
+        <h4 id="email-modal-title" style="color: var(--primary); font-size: 1.25rem; font-weight: 700; margin-bottom: 8px;">Enviar Acta Oficial ✉️</h4>
         <p style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.5; margin-bottom: 20px;">
           Se enviará una copia en formato PDF adjunto con firmas validadas electrónicamente.
         </p>
@@ -209,7 +212,7 @@
           </div>
           <div style="display: flex; gap: 12px; margin-top: 10px;">
             <button type="button" id="btn-cancel-email" class="btn-primary" style="margin: 0; background: #6b7280; border-color: #6b7280; width: auto; padding: 10px 16px;">Cancelar</button>
-            <button type="submit" id="btn-submit-email" class="btn-primary" style="margin: 0; flex: 1; background: #10b981; border-color: #10b981; width: auto; padding: 10px 16px;">Enviar Acta</button>
+            <button type="submit" id="btn-submit-email" class="btn-primary" style="margin: 0; flex: 1; background: #047857; border-color: #047857; width: auto; padding: 10px 16px;">Enviar Acta</button>
           </div>
         </form>
 
@@ -222,7 +225,6 @@
     </div>
 
 
-  <script src="src/js/bot.js"></script>
-  <script src="src/js/admin.js?v=1.1.0"></script>
+  <script defer src="src/js/admin.js?v=1.2.0"></script>
 </body>
 </html>

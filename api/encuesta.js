@@ -103,7 +103,7 @@ module.exports = async function handler(req, res) {
   }
 
   if (req.method === 'POST') {
-    if (excedeLimite('encuesta-post:' + ipDe(req), 10, 10 * 60 * 1000)) {
+    if (excedeLimite('encuesta-post:' + ipDe(req), 120, 10 * 60 * 1000)) {
       return res.status(429).json({ error: 'demasiadas_solicitudes' });
     }
 
@@ -129,13 +129,16 @@ module.exports = async function handler(req, res) {
     }
 
     const porId = new Map((preguntasValidas || []).map((p) => [p.id, p]));
+    const vistas = new Set();
     const filas = [];
     for (const r of respuestas) {
       const preguntaId = String((r && r.pregunta_id) || '');
       const opcionTexto = String((r && r.opcion_texto) || '');
+      if (vistas.has(preguntaId)) continue;
       const pregunta = porId.get(preguntaId);
       if (!pregunta) continue; // pregunta inexistente/inactiva/de otro perfil: se ignora
       if (!Array.isArray(pregunta.opciones) || !pregunta.opciones.includes(opcionTexto)) continue;
+      vistas.add(preguntaId);
       filas.push({
         pregunta_id: preguntaId,
         perfil: sesion.rol,

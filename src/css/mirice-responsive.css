@@ -71,17 +71,40 @@ body {
   body {
     padding: 0;
     padding-top: env(safe-area-inset-top);
-    padding-bottom: env(safe-area-inset-bottom);
     align-items: stretch;
   }
 
   #app-container {
-    height: 100dvh;
-    height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    height: var(--app-height, 100%);
     max-width: 100%;
     border-radius: 0;
     border-left: none;
     border-right: none;
+  }
+}
+
+/* Modo compacto automático cuando se abre el teclado virtual en móvil */
+.dashboard-header {
+  flex-shrink: 0;
+}
+
+@media (max-width: 768px) {
+  .keyboard-open .dashboard-header {
+    padding: 6px 12px !important;
+  }
+  .keyboard-open #current-user-subtitle,
+  .keyboard-open .chat-header-desc,
+  .keyboard-open .chat-docente-aviso {
+    display: none !important;
+  }
+  .keyboard-open .chat-header-bar {
+    padding: 6px 12px !important;
+  }
+  .dashboard-content.chat-mode #current-user-subtitle {
+    display: none !important;
+  }
+  .chat-header-desc {
+    display: none !important;
   }
 }
 

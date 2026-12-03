@@ -138,6 +138,12 @@ module.exports = async function handler(req, res) {
         texto: 'Completa Estamento, Fecha, Lugar y Relato de los Hechos.',
       });
     }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha)) {
+      return res.status(400).json({
+        error: 'fecha_invalida',
+        texto: 'La fecha del incidente debe tener formato YYYY-MM-DD.',
+      });
+    }
 
     const involucrados = Array.isArray(cuerpo.involucrados)
       ? cuerpo.involucrados

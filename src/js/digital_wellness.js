@@ -60,7 +60,7 @@
     const recreos = [
       { inicio: aMinutos('10:00'), fin: aMinutos('10:15') }, // Recreo 1 Mañana
       { inicio: aMinutos('11:45'), fin: aMinutos('12:00') }, // Recreo 2 Mañana
-      { inicio: aMinutos('13:30'), fin: aMinutos('14:10') }, // Horario de Almuerzo
+      { inicio: aMinutos('13:30'), fin: aMinutos('14:00') }, // Horario de Almuerzo
       { inicio: aMinutos('15:30'), fin: aMinutos('15:45') }  // Recreo Tarde (Media Lun/Mar)
     ];
 
@@ -157,7 +157,7 @@
       medalla = {
         badge: "🥈 Conciencia Digital Activa",
         color: "#b45309",
-        bg: "#fffbebfb",
+        bg: "#fffbeb",
         border: "#fde68a",
         mensaje: "Buena gestión de tu tiempo. Mantienes un equilibrio consciente entre tecnología y tus actividades de aula."
       };
@@ -192,7 +192,7 @@
 
     if (estaEnClaseAhora) {
       estadoEstadoHtml = `
-        <div style="font-size:0.78rem; font-weight:700; color:#b45309; background:#fffbebfb; border:1px solid #fde68a; padding:4px 12px; border-radius:50px; display:inline-flex; align-items:center; gap:6px;">
+        <div style="font-size:0.78rem; font-weight:700; color:#b45309; background:#fffbeb; border:1px solid #fde68a; padding:4px 12px; border-radius:50px; display:inline-flex; align-items:center; gap:6px;">
           <span style="width:8px; height:8px; background:#f59e0b; border-radius:50%; display:inline-block;"></span>
           📚 Bloque de Clases Activo (Tiempo Protegido de Aprendizaje)
         </div>

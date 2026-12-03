@@ -43,7 +43,7 @@
       icono: "☀️",
       titulo: "Pedir Disculpas y Dar Abrazos",
       colorBorder: "#f59e0b",
-      colorBg: "#fffbebfb",
+      colorBg: "#fffbeb",
       relato: "Si sin querer paso a llevar a alguien, le pido disculpas de corazón y le doy un abrazo. Aprender a reparar nos hace más fuertes.",
       audioTexto: "Si sin querer paso a llevar a alguien, le pido disculpas de corazón y le doy un abrazo. Aprender a reparar nos hace más fuertes."
     }

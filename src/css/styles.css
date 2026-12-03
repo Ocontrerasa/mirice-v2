@@ -1719,21 +1719,22 @@ body {
 
 /* Modal de aviso LIRMI (Ámbito de Aplicación) - Pantalla Intermedia Global */
 .lirmi-notice-modal {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  width: 100%;
-  height: 100%;
-  background: rgba(15, 23, 42, 0.85);
+  position: fixed !important;
+  inset: 0 !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  width: 100vw !important;
+  height: 100dvh !important;
+  background: rgba(15, 23, 42, 0.88) !important;
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   align-items: center;
   justify-content: center;
-  z-index: 1000;
-  padding: 20px;
-  border-radius: inherit;
+  z-index: 99999 !important;
+  padding: 14px;
+  box-sizing: border-box;
   /* Oculto por defecto - se muestra con clase .visible */
   display: none;
 }
@@ -1751,19 +1752,40 @@ body {
   background: var(--bg-card);
   border: 1px solid var(--border-card);
   border-radius: var(--radius-md);
-  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.3), 0 10px 10px -5px rgba(0, 0, 0, 0.2);
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.45);
   width: 100%;
-  max-width: 440px;
-  max-height: 85vh;
+  max-width: 580px;
+  max-height: 94dvh;
   overflow-y: auto;
-  padding: 24px;
+  -webkit-overflow-scrolling: touch;
+  padding: 22px 20px 18px;
   text-align: center;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 10px;
   margin: auto;
   animation: slideUp 0.35s cubic-bezier(0.16, 1, 0.3, 1);
   backdrop-filter: blur(10px);
+}
+
+/* Indicador de ayuda para scroll táctil en celulares */
+#btn-scroll-bottom-helper:hover,
+#btn-scroll-bottom-helper:active {
+  background: #dcfce7 !important;
+  border-color: #047857 !important;
+  transform: translateY(1px);
+}
+
+#legal-scroll-box::-webkit-scrollbar {
+  width: 6px;
+}
+#legal-scroll-box::-webkit-scrollbar-track {
+  background: rgba(0, 0, 0, 0.05);
+  border-radius: 10px;
+}
+#legal-scroll-box::-webkit-scrollbar-thumb {
+  background: #047857;
+  border-radius: 10px;
 }
 
 @keyframes slideUp {
@@ -2340,11 +2362,18 @@ tr:nth-child(even) td {
     padding: 8px 8px 0 8px !important;
   }
 
+  .dashboard-content.chat-mode .role-tabs {
+    margin: -8px -8px 4px -8px !important;
+    width: calc(100% + 16px) !important;
+    padding: 4px 6px !important;
+  }
+
   .chat-wrapper {
     width: 100% !important;
     max-width: 100% !important;
-    height: calc(100vh - 170px) !important;
-    min-height: 400px !important;
+    flex: 1 1 auto !important;
+    height: auto !important;
+    min-height: 0 !important;
     max-height: none !important;
     border-radius: 12px !important;
     border: 1.5px solid #047857 !important;
@@ -2352,8 +2381,13 @@ tr:nth-child(even) td {
   }
 
   #chat-messages, #apo-chat-messages, #fun-chat-messages {
-    padding: 12px !important;
-    padding-bottom: 20px !important;
+    padding: 10px !important;
+    padding-bottom: 14px !important;
+  }
+
+  .chat-bubble {
+    max-width: 92% !important;
+    padding: 10px 14px !important;
   }
 
   #chat-form, #apo-chat-form, #fun-chat-form {
@@ -2408,16 +2442,15 @@ div.chat-bubble.bot-bubble {
   color: #ffffff !important;
   opacity: 1 !important;
 }
-div.chat-bubble.bot-bubble *,
 div.chat-bubble.bot-bubble p,
-div.chat-bubble.bot-bubble span,
+div.chat-bubble.bot-bubble span:not(.ref-chip),
 div.chat-bubble.bot-bubble strong,
 div.chat-bubble.bot-bubble b,
 div.chat-bubble.bot-bubble em,
 div.chat-bubble.bot-bubble li,
 div.chat-bubble.bot-bubble ul,
 div.chat-bubble.bot-bubble ol,
-div.chat-bubble.bot-bubble div,
+div.chat-bubble.bot-bubble div:not(.bot-cta-card),
 div.chat-bubble.bot-bubble h1,
 div.chat-bubble.bot-bubble h2,
 div.chat-bubble.bot-bubble h3,
@@ -2426,6 +2459,20 @@ div.chat-bubble.bot-bubble h4 {
   background-color: transparent !important;
   color: #ffffff !important;
   opacity: 1 !important;
+}
+div.chat-bubble.bot-bubble button {
+  background: #ffffff !important;
+  color: #065f46 !important;
+  border: none !important;
+  font-weight: 700 !important;
+  border-radius: 50px !important;
+  padding: 8px 14px !important;
+  cursor: pointer !important;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.18) !important;
+}
+div.chat-bubble.bot-bubble button[data-crisis="true"] {
+  background: #dc2626 !important;
+  color: #ffffff !important;
 }
 div.chat-bubble.bot-bubble a { color: #d1fae5 !important; text-decoration: underline !important; }
 
@@ -2503,13 +2550,23 @@ div.chat-bubble.user-bubble * {
    el area scrolleable de mensajes, que es la que realmente crece.
    La resta de 240px cubre encabezado + pestanas + titulo + caja de escritura.
    ========================================================================== */
+.chat-fullscreen .chat-footer-brand {
+  display: none !important;
+}
+
 @media (min-width: 900px) {
+  .role-view-section.active.chat-fullscreen {
+    height: 100% !important;
+    min-height: 0 !important;
+    max-height: none !important;
+  }
   div.chat-wrapper,
   .role-view-section div.chat-wrapper,
   .dashboard-content div.chat-wrapper {
-    height: calc(100vh - 240px) !important;
-    min-height: 420px !important;
-    max-height: 880px !important;
+    flex: 1 1 auto !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
     max-width: 1100px !important;
   }
   div.chat-wrapper > div[id$="chat-messages"],
@@ -2571,8 +2628,8 @@ div.chat-bubble.user-bubble * {
    ========================================================================== */
 @media (min-width: 900px) {
   .role-view-section.active.chat-fullscreen {
-    height: 68vh !important;
-    min-height: 430px !important;
-    max-height: 820px !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    max-height: none !important;
   }
 }

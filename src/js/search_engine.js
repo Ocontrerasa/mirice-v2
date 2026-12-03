@@ -69,7 +69,6 @@ const RICE_SearchEngine = {
       .replace(/\bkolegio\b/g, 'colegio')
       .replace(/\bliseo\b/g, 'liceo')
       .replace(/\batras\w*/g, 'atrasos')
-      .replace(/\bfalt\w*/g, 'inasistencia')
       .replace(/\bcelu\w*/g, 'celular')
       .replace(/\btelef\w*/g, 'celular');
   },
@@ -91,7 +90,7 @@ const RICE_SearchEngine = {
     }
 
     // Conceptos de alerta por maltrato/acoso ordinario (incluyendo todas las formas verbales: acosa, acosan, acoso, molestan, burlan)
-    const terminosAlarmaMalt = ["acosa", "acosan", "acosando", "acoso", "acosar", "molesta", "molestan", "pega", "pegan", "insulta", "insultan", "empuja", "burlan", "ciberacoso", "bullying", "maltrato", "papeles", "hacer", "ayuda", "miedo", "amenaza", "pelear", "violencia", "violento", "violentos", "violenta", "violentas", "agresion", "agresiones", "pololo", "polola", "pareja"];
+    const terminosAlarmaMalt = ["acosa", "acosan", "acosando", "acoso", "acosar", "molesta", "molestan", "pega", "pegan", "insulta", "insultan", "empuja", "burlan", "ciberacoso", "bullying", "maltrato", "ayuda", "miedo", "amenaza", "pelear", "violencia", "violento", "violentos", "violenta", "violentas", "agresion", "agresiones", "pololo", "polola", "pareja"];
     const tieneAlarmaMalt = tokensQuery.some(token => terminosAlarmaMalt.includes(token) || token.startsWith("acos") || token.startsWith("molest") || token.startsWith("burl"));
 
     // Conceptos de alerta por abuso o connotación sexual
@@ -99,19 +98,19 @@ const RICE_SearchEngine = {
     const tieneAlarmaSex = tokensQuery.some(token => terminosAlarmaSex.includes(token));
 
     // Conceptos de alerta por drogas o alcohol
-    const terminosAlarmaDroga = ["marihuana", "droga", "drogas", "alcohol", "tomando", "tomar", "pastillas", "porro", "pito", "faso", "yerba", "hierba", "cocaina", "cocaína"];
+    const terminosAlarmaDroga = ["marihuana", "droga", "drogas", "alcohol", "tomando", "tomar", "pastillas", "porro", "pito", "faso", "yerba", "hierba", "cocaina"];
     const tieneAlarmaDroga = tokensQuery.some(token => terminosAlarmaDroga.includes(token));
 
     // Conceptos de alerta por inasistencia o deserción escolar
-    const terminosAlarmaAsistencia = ["falto", "falte", "inasistencia", "ausencia", "inasistencias", "consecutivas", "seguidas", "dias", "días", "falta"];
+    const terminosAlarmaAsistencia = ["falto", "falte", "inasistencia", "ausencia", "inasistencias", "consecutivas", "seguidas", "desercion"];
     const tieneAlarmaAsistencia = tokensQuery.some(token => terminosAlarmaAsistencia.includes(token));
 
     // Conceptos de alerta por desregulación emocional o autismo (TEA)
-    const terminosAlarmaTEA = ["tea", "autismo", "desregulacion", "desregulación", "sensorial", "calma", "contencion", "contención"];
+    const terminosAlarmaTEA = ["tea", "autismo", "desregulacion", "sensorial", "calma", "contencion", "neurodivergente", "neurodivergencia", "asperger", "pie", "nee", "21545", "paci"];
     const tieneAlarmaTEA = tokensQuery.some(token => terminosAlarmaTEA.includes(token));
 
     // Conceptos de alerta por debido proceso o procedimientos disciplinarios
-    const terminosAlarmaProceso = ["proceso", "debido", "procedimiento", "apelacion", "apelación", "descargos", "defensa", "investigacion", "investigación", "resolucion", "resolución"];
+    const terminosAlarmaProceso = ["proceso", "debido", "procedimiento", "apelacion", "descargos", "defensa", "investigacion", "resolucion"];
     const tieneAlarmaProceso = tokensQuery.some(token => terminosAlarmaProceso.includes(token));
 
     const resultados = RICE_DATABASE.map(articulo => {
@@ -152,41 +151,38 @@ const RICE_SearchEngine = {
 
       // 4. Reforzador Conceptual: Acoso/Maltrato Ordinario — IDs reales de la DB
       if (tieneAlarmaMalt) {
-          if (articulo.id === "RICE-PROT-003") score += 25; // Protocolo de Acoso/Bullying
-          if (articulo.id === "RICE-ART-30"  ) score += 25; // Alias legacy por compatibilidad
+          if (articulo.id === "RICE-PROT-N01") score += 25; // Protocolo de Acoso/Bullying
+          if (articulo.id === "RICE-PROT-N03") score += 15; // Maltrato adulto a estudiante
           if (articulo.id === "RICE-COND-001") score += 15; // Derechos y deberes
-          if (articulo.id === "RICE-ART-01"  ) score += 15; // Alias legacy derechos
+          if (articulo.id === "RICE-ART-001") score += 15;
       }
       // 5. Reforzador Conceptual: Sospecha de Delito Sexual / Connotación Sexual
       if (tieneAlarmaSex) {
-          if (articulo.id === "RICE-PROT-005") score += 35; // Protocolo delitos sexuales
-          if (articulo.id === "RICE-ART-35"  ) score += 30; // Alias legacy
+          if (articulo.id === "RICE-PROT-N05") score += 35; // Protocolo delitos sexuales
           if (articulo.id === "RICE-COND-001") score += 15;
-          if (articulo.id === "RICE-ART-01"  ) score += 15;
+          if (articulo.id === "RICE-ART-001") score += 15;
       }
       // 6. Reforzador Conceptual: Porte o Consumo de Alcohol y Drogas
       if (tieneAlarmaDroga) {
-          if (articulo.id === "RICE-PROT-006") score += 35; // Protocolo drogas y alcohol
-          if (articulo.id === "RICE-ART-36"  ) score += 30; // Alias legacy
+          if (articulo.id === "RICE-PROT-N06") score += 35; // Protocolo drogas y alcohol
           if (articulo.id === "RICE-COND-001") score += 15;
-          if (articulo.id === "RICE-ART-01"  ) score += 15;
+          if (articulo.id === "RICE-ART-001") score += 15;
       }
       // 7. Reforzador Conceptual: Inasistencias y Deserción Escolar
       if (tieneAlarmaAsistencia) {
-          if (articulo.id === "RICE-PROT-001") score += 35; // Protocolo atrasos/inasistencias
-          if (articulo.id === "RICE-ART-10"  ) score += 30; // Alias legacy
-          if (articulo.id === "RICE-REG-001" ) score += 20; // Reglamento general
-          if (articulo.id === "RICE-ART-09"  ) score += 20; // Alias legacy
+          if (articulo.id === "RICE-PROT-N11") score += 35; // Protocolo Inasistencia Crítica
+          if (articulo.id === "RICE-PROT-001") score += 20; // Protocolo atrasos
+          if (articulo.id === "RICE-PROT-N25") score += 15; // Inasistencia Parvularia
       }
       // 8. Reforzador Conceptual: Desregulación Emocional, Autismo y NEE
       if (tieneAlarmaTEA) {
-          if (articulo.id === "RICE-PROT-014") score += 35; // Protocolo TEA/Neurodiversidad
-          if (articulo.id === "RICE-ART-32"  ) score += 30; // Alias legacy
+          if (articulo.id === "RICE-PROT-N14") score += 35; // Protocolo TEA/Neurodiversidad
+          if (articulo.id === "RICE-PROT-N23") score += 25;
       }
       // 9. Reforzador Conceptual: Debido Proceso y Procedimientos Disciplinarios
       if (tieneAlarmaProceso) {
           if (articulo.id === "RICE-COND-001") score += 35; // Conducto regular y debido proceso
-          if (articulo.id === "RICE-ART-20"  ) score += 30; // Alias legacy
+          if (articulo.id === "RICE-ART-051") score += 20; // Plazos investigativos
       }
 
       return {

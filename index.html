@@ -20,7 +20,7 @@
 <body>
 
   <!-- Contenedor Principal de la Aplicación -->
-  <div id="app-container" aria-live="polite">
+  <div id="app-container">
     
     <!-- 1. Pantalla de Bienvenida (Splash Screen) -->
     <div id="splash-screen" class="splash-screen" role="dialog" aria-modal="true" aria-labelledby="splash-title">
@@ -63,13 +63,13 @@
       <!-- Modal Código QR App MiRice para Usuarios -->
       <div id="qr-app-modal" style="display:none; position:fixed; top:0; left:0; width:100vw; height:100vh; background:rgba(0,0,0,0.75); z-index:99999; align-items:center; justify-content:center; backdrop-filter:blur(6px);">
         <div style="background:white; border-radius:20px; padding:28px; max-width:380px; width:90%; text-align:center; box-shadow:0 10px 30px rgba(0,0,0,0.3); position:relative; animation: fadeIn 0.3s ease;">
-          <button onclick="document.getElementById('qr-app-modal').style.display='none';" style="position:absolute; top:12px; right:16px; background:none; border:none; font-size:1.5rem; cursor:pointer; color:#64748b;">&times;</button>
+          <button onclick="document.getElementById('qr-app-modal').style.display='none';" aria-label="Cerrar código QR" style="position:absolute; top:12px; right:16px; background:none; border:none; font-size:1.5rem; cursor:pointer; color:#64748b; min-width:44px; min-height:44px;">&times;</button>
           <img src="assets/branding/Logo oficial de toda la plataforma y proyecto.png" alt="Logo MiRice" style="max-height:50px; object-fit:contain; margin-bottom:8px;">
           <h3 style="color:#047857; margin-bottom:4px; font-size:1.25rem; font-weight:800;">Escanea e Ingresa a MiRice</h3>
           <p style="font-size:0.82rem; color:#64748b; margin-bottom:16px; line-height:1.4;">Apunta con la cámara de tu celular para abrir e instalar la App oficial del Liceo de Huara.</p>
           
           <div style="background:#f8fafc; padding:16px; border-radius:16px; display:inline-block; border:1px solid #e2e8f0; margin-bottom:14px;">
-            <img src="assets/branding/qr-mirice.png" alt="Código QR MiRice App" style="width:220px; height:220px; display:block;">
+            <img src="assets/branding/qr-mirice.png" loading="lazy" decoding="async" alt="Código QR MiRice App" style="width:220px; max-width:100%; height:auto; display:block;">
           </div>
           
           <p style="font-weight:700; color:#0f172a; font-size:0.85rem; margin:0;">https://liceohuara.mirice.cl</p>
@@ -129,7 +129,7 @@
             <input type="text" id="role-rut" class="form-control" placeholder="12.345.678-9" required autocomplete="username">
           </div>
           <div class="form-group">
-            <label for="role-password" id="login-password-label">Contraseña (4 últimos dígitos del RUT)</label>
+            <label for="role-password" id="login-password-label">Contraseña inicial (primeros 4 dígitos del RUT o tu clave creada)</label>
             <div class="password-wrapper">
               <input type="password" id="role-password" class="form-control" placeholder="••••" required autocomplete="current-password" maxlength="50">
               <button type="button" id="toggle-role-password" class="toggle-password" aria-label="Mostrar contraseña">👁️</button>
@@ -146,63 +146,84 @@
 
     <!-- MODAL DE BIENVENIDA RICE (Aviso Oficial, Condiciones y Privacidad en Primer Inicio) -->
     <div id="lirmi-notice-modal" class="lirmi-notice-modal" role="dialog" aria-modal="true" aria-labelledby="lirmi-modal-title">
-      <div class="lirmi-modal-card" style="max-width: 580px;">
-        <div class="lirmi-modal-icon">🏛️</div>
-        <h3 id="lirmi-modal-title">Términos, Condiciones y Política de Privacidad</h3>
-        <p class="lirmi-modal-text" style="font-size: 0.84rem;">
-          Bienvenido/a a la plataforma oficial <strong>MiRice 2026</strong>. Como es tu primera vez iniciando sesión con esta cuenta, debes leer detenidamente el siguiente documento normativo de la institución.
+      <div class="lirmi-modal-card" style="max-width: 580px; width: 100%; max-height: 94dvh; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.45); border-radius: 18px; padding: 22px 20px 18px;">
+        <div class="lirmi-modal-icon" style="font-size: 2rem; margin-bottom: -4px;">🏛️</div>
+        <h3 id="lirmi-modal-title" style="font-size: 1.15rem; font-weight: 800; color: var(--primary); margin: 0 0 2px;">Términos, Condiciones y Privacidad</h3>
+        <p class="lirmi-modal-text" style="font-size: 0.82rem; color: #475569; margin: 0; line-height: 1.4; text-align: center;">
+          Bienvenido/a a la plataforma oficial <strong>MiRice 2026</strong>.<br>
+          <span style="display: inline-block; background: #e0f2fe; color: #0369a1; padding: 2px 8px; border-radius: 12px; font-size: 0.74rem; font-weight: 700; margin-top: 4px;">
+            ℹ️ Lectura requerida por única vez en este dispositivo
+          </span>
         </p>
 
-        <!-- CAJA DE TEXTO CON SCROLL OBLIGATORIO -->
-        <div id="legal-scroll-box" style="background: rgba(0,0,0,0.03); border: 1px solid var(--border-card); border-radius: var(--radius-sm); padding: 14px; max-height: 220px; overflow-y: auto; text-align: left; font-size: 0.8rem; line-height: 1.55; color: var(--text-main);">
-          
-          <h4 style="color:var(--primary); font-size:0.9rem; margin-bottom:6px; font-weight:700;">1. TÉRMINOS Y CONDICIONES DE USO</h4>
-          <p style="margin-bottom:8px;">
-            La plataforma web e interactiva <strong>MiRice</strong> constituye el medio digital oficial del Liceo de Huara para la difusión, consulta interactiva, seguimiento y canalización confidencial de materias de <strong>Convivencia Educativa y el RICE 2026</strong>.
-          </p>
-          <p style="margin-bottom:8px;">
-            <strong>Principio de Veracidad y Buena Fe:</strong> Todo reporte o antecedente ingresado por estudiantes, apoderados o funcionarios debe ser estrictamente verídico y responsable. La entrega a sabiendas de antecedentes falsos o el mal uso de la plataforma será sancionado conforme al Reglamento Interno.
-          </p>
-          <p style="margin-bottom:8px;">
-            <strong>Ámbito de Aplicación:</strong> MiRice gestiona exclusivamente materias de convivencia y protocolos. Calificaciones, asistencia general y boletines curriculares se gestionan exclusivamente en la plataforma de gestión escolar institucional (Lirmi).
-          </p>
-          <p style="margin-bottom:8px;">
-            <strong>Validez de la Firma Digital de Apoderados:</strong> La firma digital estampada en la plataforma constituye una toma de conocimiento formal y vinculante de la recepción del RICE, quedando registrada de manera permanente en los archivos del establecimiento para cada año lectivo.
-          </p>
-          <p style="margin-bottom:8px;">
-            <strong>Deber de Denuncia (Funcionarios):</strong> Todo funcionario se obliga a denunciar en un plazo máximo de 24 horas hábiles hechos que constituyan delito (Art. 175 CPP), manteniendo estricto secreto profesional.
-          </p>
-
-          <hr style="border:0; border-top:1px solid var(--border-card); margin:12px 0;">
-
-          <h4 style="color:var(--primary); font-size:0.9rem; margin-bottom:6px; font-weight:700;">2. POLÍTICA DE PRIVACIDAD Y PROTECCIÓN DE DATOS</h4>
-          <p style="margin-bottom:8px;">
-            El Liceo de Huara garantiza que toda información, reporte de vulneración, bitácora o consulta ingresada en MiRice es de carácter <strong>estrictamente confidencial</strong>, bajo amparo de la <strong>Ley N° 19.628</strong> (Protección de la Vida Privada), <strong>Ley N° 21.430</strong> (Derechos de la Niñez) y <strong>Circular 781</strong> del Mineduc.
-          </p>
-          <p style="margin-bottom:8px;">
-            <strong>Confidencialidad Absoluta del Chatbot RICE:</strong> Las consultas e interacciones en el Chatbot / Orientador RICE son 100% privadas y confidenciales. En ningún caso las conversaciones son supervisadas, monitoreadas ni leídas en vivo por docentes o directivos. Solo se comunican a la Unidad de Convivencia Educativa si el propio usuario decide voluntariamente solicitar ayuda, derivar el caso o realizar una denuncia formal.
-          </p>
-          <p style="margin-bottom:8px;">
-            <strong>Autorregulación Digital en Aula (Uso de Celulares):</strong> El módulo de medición de celular en clases es de carácter anónimo, formativo y de autogestión para el estudiante. En ningún caso se accede al contenido de la pantalla, mensajes, aplicaciones ni cámara del teléfono. El conteo excluye estrictamente los recreos y horarios de almuerzo.
-          </p>
-          <p style="margin-bottom:8px;">
-            Los datos recolectados (Nombre, RUT, curso, estamento) se utilizarán con el único fin de proveer orientación, canalizar apoyos de convivencia y constatar la recepción del RICE. Está prohibida la divulgación pública de antecedentes.
-          </p>
-          <p style="font-size:0.75rem; color:var(--text-muted); font-style:italic; margin-bottom:0;">
-            Fin del documento legal. Puedes hacer scroll para revisar los detalles completos o abrir <a href="terminos.html" target="_blank" style="color:var(--primary); font-weight:bold;">Términos</a> y <a href="politicas.html" target="_blank" style="color:var(--primary); font-weight:bold;">Privacidad</a> en ventanas independientes.
-          </p>
+        <!-- BARRA VISUAL DE PROGRESO DE LECTURA (CLARA EN CELULARES) -->
+        <div class="legal-progress-wrap" style="margin: 8px 0 4px; text-align: left;">
+          <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.74rem; font-weight: 700; color: #047857; margin-bottom: 4px;">
+            <span id="scroll-progress-text">📜 Desliza para leer o toca el botón inferior:</span>
+            <span id="scroll-progress-pct" style="background: #ecfdf5; padding: 1px 6px; border-radius: 6px; border: 1px solid #a7f3d0;">0%</span>
+          </div>
+          <div style="width: 100%; height: 6px; background: #e2e8f0; border-radius: 10px; overflow: hidden;">
+            <div id="scroll-progress-bar" style="width: 0%; height: 100%; background: linear-gradient(90deg, #047857, #10b981); transition: width 0.15s ease;"></div>
+          </div>
         </div>
 
-        <div id="scroll-hint-msg" style="font-size: 0.78rem; color: #b45309; background: #fffbebfb; padding: 6px 10px; border-radius: 6px; border: 1px solid #fde68a; font-weight: 600;">
-          📜 Desplázate hasta el final del recuadro superior para habilitar la casilla de aceptación.
+        <!-- CONTENEDOR DE SCROLL CON INDICADOR VISUAL Y ACCIÓN RÁPIDA -->
+        <div class="legal-scroll-container" style="position: relative; flex: 1; min-height: 160px; max-height: min(240px, 35vh); display: flex; flex-direction: column;">
+          <div id="legal-scroll-box" style="background: rgba(0,0,0,0.03); border: 1px solid var(--border-card); border-radius: var(--radius-sm); padding: 14px 16px; overflow-y: auto; text-align: left; font-size: 0.8rem; line-height: 1.55; color: var(--text-main); -webkit-overflow-scrolling: touch; overscroll-behavior: contain; scroll-behavior: smooth; height: 100%;">
+            
+            <h4 style="color:var(--primary); font-size:0.9rem; margin-bottom:6px; font-weight:700;">1. TÉRMINOS Y CONDICIONES DE USO</h4>
+            <p style="margin-bottom:8px;">
+              La plataforma web e interactiva <strong>MiRice</strong> constituye el medio digital oficial del Liceo de Huara para la difusión, consulta interactiva, seguimiento y canalización confidencial de materias de <strong>Convivencia Educativa y el RICE 2026</strong>.
+            </p>
+            <p style="margin-bottom:8px;">
+              <strong>Principio de Veracidad y Buena Fe:</strong> Todo reporte o antecedente ingresado por estudiantes, apoderados o funcionarios debe ser estrictamente verídico y responsable. La entrega a sabiendas de antecedentes falsos o el mal uso de la plataforma será sancionado conforme al Reglamento Interno.
+            </p>
+            <p style="margin-bottom:8px;">
+              <strong>Ámbito de Aplicación:</strong> MiRice gestiona exclusivamente materias de convivencia y protocolos. Calificaciones, asistencia general y boletines curriculares se gestionan exclusivamente en la plataforma de gestión escolar institucional (Lirmi).
+            </p>
+            <p style="margin-bottom:8px;">
+              <strong>Validez de la Firma Digital de Apoderados:</strong> La firma digital estampada en la plataforma constituye una toma de conocimiento formal y vinculante de la recepción del RICE, quedando registrada de manera permanente en los archivos del establecimiento para cada año lectivo.
+            </p>
+            <p style="margin-bottom:8px;">
+              <strong>Deber de Denuncia (Funcionarios):</strong> Todo funcionario se obliga a denunciar en un plazo máximo de 24 horas hábiles hechos que constituyan delito (Art. 175 CPP), manteniendo estricto secreto profesional.
+            </p>
+
+            <hr style="border:0; border-top:1px solid var(--border-card); margin:12px 0;">
+
+            <h4 style="color:var(--primary); font-size:0.9rem; margin-bottom:6px; font-weight:700;">2. POLÍTICA DE PRIVACIDAD Y PROTECCIÓN DE DATOS</h4>
+            <p style="margin-bottom:8px;">
+              El Liceo de Huara garantiza que toda información, reporte de vulneración, bitácora o consulta ingresada en MiRice es de carácter <strong>estrictamente confidencial</strong>, bajo amparo de la <strong>Ley N° 19.628</strong> (Protección de la Vida Privada), <strong>Ley N° 21.430</strong> (Derechos de la Niñez) y <strong>Circular 781</strong> del Mineduc.
+            </p>
+            <p style="margin-bottom:8px;">
+              <strong>Confidencialidad Absoluta del Chatbot RICE:</strong> Las consultas e interacciones en el Chatbot / Orientador RICE son 100% privadas y confidenciales. En ningún caso las conversaciones son supervisadas, monitoreadas ni leídas en vivo por docentes o directivos. Solo se comunican a la Unidad de Convivencia Educativa si el propio usuario decide voluntariamente solicitar ayuda, derivar el caso o realizar una denuncia formal.
+            </p>
+            <p style="margin-bottom:8px;">
+              <strong>Autorregulación Digital en Aula (Uso de Celulares):</strong> El módulo de medición de celular en clases es de carácter anónimo, formativo y de autogestión para el estudiante. En ningún caso se accede al contenido de la pantalla, mensajes, aplicaciones ni cámara del teléfono. El conteo excluye estrictamente los recreos y horarios de almuerzo.
+            </p>
+            <p style="margin-bottom:8px;">
+              Los datos recolectados (Nombre, RUT, curso, estamento) se utilizarán con el único fin de proveer orientación, canalizar apoyos de convivencia y constatar la recepción del RICE. Está prohibida la divulgación pública de antecedentes.
+            </p>
+            <p style="font-size:0.75rem; color:var(--text-muted); font-style:italic; margin-bottom:0;">
+              Fin del documento legal. Puedes abrir <a href="terminos.html" target="_blank" style="color:var(--primary); font-weight:bold;">Términos</a> y <a href="politicas.html" target="_blank" style="color:var(--primary); font-weight:bold;">Privacidad</a> en ventanas independientes.
+            </p>
+          </div>
         </div>
 
-        <label class="lirmi-checkbox-container" style="opacity: 0.5; pointer-events: none;" id="chk-container-label">
-          <input type="checkbox" id="chk-lirmi-understand" disabled>
-          <span>Declaro haber leído detenidamente y acepto las <a href="terminos.html" target="_blank" style="color:var(--primary); font-weight:bold;">Condiciones de Uso</a> y la <a href="politicas.html" target="_blank" style="color:var(--primary); font-weight:bold;">Política de Privacidad</a>.</span>
+        <!-- BOTÓN DE AYUDA DE DESLIZAMIENTO DIRECTO PARA CELULARES -->
+        <button type="button" id="btn-scroll-bottom-helper" style="display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; margin: 6px 0 2px; padding: 9px 14px; background: #f0fdf4; border: 1.5px dashed #059669; border-radius: 10px; color: #065f46; font-size: 0.82rem; font-weight: 700; cursor: pointer; transition: all 0.2s ease;">
+          <span>👇 Toca aquí para deslizar al final y desbloquear</span>
+        </button>
+
+        <div id="scroll-hint-msg" style="font-size: 0.76rem; color: #b45309; background: #fffbebfb; padding: 6px 10px; border-radius: 6px; border: 1px solid #fde68a; font-weight: 600; text-align: left;">
+          📜 Desliza hacia abajo en el recuadro o toca el botón para habilitar la casilla.
+        </div>
+
+        <label class="lirmi-checkbox-container" style="opacity: 0.5; pointer-events: none; margin: 4px 0 2px; text-align: left; display: flex; align-items: center; gap: 8px; font-size: 0.8rem; cursor: pointer;" id="chk-container-label">
+          <input type="checkbox" id="chk-lirmi-understand" disabled style="width: 18px; height: 18px; accent-color: #047857; cursor: pointer;">
+          <span>Declaro haber leído y acepto las <a href="terminos.html" target="_blank" style="color:var(--primary); font-weight:bold;">Condiciones</a> y la <a href="politicas.html" target="_blank" style="color:var(--primary); font-weight:bold;">Privacidad</a>.</span>
         </label>
 
-        <button id="btn-lirmi-continue" class="btn-primary" style="margin-top: 4px; opacity: 0.5;" disabled>
+        <button id="btn-lirmi-continue" class="btn-primary" style="margin-top: 4px; opacity: 0.5; padding: 12px; font-weight: 800; font-size: 0.88rem; border-radius: 10px;" disabled>
           ✅ Aceptar y Continuar al RICE
         </button>
       </div>
@@ -213,16 +234,16 @@
       <header class="dashboard-header" style="background:#ffffff; border-bottom:2px solid #047857; padding:12px 18px; box-shadow:0 4px 14px rgba(0,0,0,0.06); display:flex; justify-content:space-between; align-items:center;">
         <div class="user-info" style="display:flex; align-items:center; gap:10px;">
           <!-- 1. Logo Oficial Liceo de Huara -->
-          <div style="display: flex; align-items: center; justify-content: center; gap: 12px; margin-bottom: 8px;">
+          <div style="display: flex; align-items: center; justify-content: center; gap: 10px;">
             <div style="background:#ffffff; padding:4px 8px; border-radius:12px; border:1.5px solid #047857; box-shadow:0 3px 10px rgba(4,120,87,0.15); display:inline-flex; align-items:center; justify-content:center;">
-              <img src="assets/branding/LOGO%20DE%20LICEO%20DE%20HUARA.png" onerror="this.onerror=null; this.src='assets/branding/Logo%20oficial%20de%20toda%20la%20plataforma%20y%20proyecto.png';" alt="Logo Liceo de Huara" style="width:48px; height:48px; object-fit:contain; display:block;">
+              <img src="assets/branding/LOGO%20DE%20LICEO%20DE%20HUARA.png" onerror="this.onerror=null; this.src='assets/branding/Logo%20oficial%20de%20toda%20la%20plataforma%20y%20proyecto.png';" alt="Logo Liceo de Huara" style="width:42px; height:42px; object-fit:contain; display:block;">
             </div>
             <h1 class="header-title" style="margin:0; font-size:1.1rem;">MiRice 2026</h1>
           </div>
           <!-- 2. Avatar Seleccionado del Usuario (Solo Estudiantes) -->
-          <div id="header-user-avatar-badge" title="Tu Avatar Institucional • Haz clic para modificar" onclick="if(typeof window.mostrarModalEditarPerfil==='function') window.mostrarModalEditarPerfil();" style="font-size:1.7rem; background:#ecfdf5; padding:2px 8px; border-radius:12px; border:1.5px solid #10b981; display:none; align-items:center; justify-content:center; box-shadow:0 2px 8px rgba(16,185,129,0.15); flex-shrink:0; cursor:pointer;" role="button" aria-label="Cambiar avatar institucional">
+          <button type="button" id="header-user-avatar-badge" title="Tu Avatar Institucional • Haz clic para modificar" onclick="if(typeof window.mostrarModalEditarPerfil==='function') window.mostrarModalEditarPerfil();" style="font-size:1.6rem; background:#ecfdf5; padding:2px 8px; border-radius:12px; border:1.5px solid #10b981; display:none; align-items:center; justify-content:center; box-shadow:0 2px 8px rgba(16,185,129,0.15); flex-shrink:0; cursor:pointer;" aria-label="Cambiar avatar institucional">
             💻
-          </div>
+          </button>
           <div class="user-meta">
             <h2 id="current-user-role" style="font-size:1.05rem; font-weight:800; color:#047857; margin:0;">Rol Usuario</h2>
             <p id="current-user-subtitle" style="font-size:0.78rem; color:#475569; margin:0;">Liceo de Huara</p>

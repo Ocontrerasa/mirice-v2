@@ -77,10 +77,14 @@ module.exports = async function handler(req, res) {
     if (!endpoint) return res.status(400).json({ error: 'endpoint_requerido' });
 
     try {
-      await db('push_suscripciones?endpoint=eq.' + encodeURIComponent(endpoint), {
-        method: 'DELETE',
-        prefer: 'return=minimal',
-      });
+      await db(
+        'push_suscripciones?endpoint=eq.' + encodeURIComponent(endpoint) +
+          '&autor_rut_hash=eq.' + encodeURIComponent(sesion.rh),
+        {
+          method: 'DELETE',
+          prefer: 'return=minimal',
+        }
+      );
       return res.status(200).json({ estado: 'ok' });
     } catch (e) {
       console.error('[push-suscribir] no se pudo borrar:', e.codigo || e.message);

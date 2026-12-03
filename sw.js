@@ -1,14 +1,14 @@
-const CACHE_NAME = 'mirice-pwa-v8.1.0';
+const CACHE_NAME = 'mirice-pwa-v8.2.0';
 const ASSETS_TO_CACHE = [
   './',
-  './index.html',
-  './admin.html',
-  './denuncia.html',
-  './terminos.html',
-  './politicas.html',
+  './admin',
+  './denuncia',
+  './terminos',
+  './politicas',
   './src/css/styles.css',
   './src/css/mirice-responsive.css',
   './src/js/app.js',
+  './src/js/admin.js',
   './src/js/bot.js',
   './src/js/search_engine.js',
   './src/js/rice_db.js',
@@ -16,26 +16,22 @@ const ASSETS_TO_CACHE = [
   // curso, teléfono y correo. Precachearlo lo deja disponible sin
   // internet en cualquier dispositivo que haya abierto la app una vez.
   './src/data/frases_db.js',
+  './src/data/avatars_db.js',
   './src/js/daily_notifications.js',
   './src/js/digital_wellness.js',
   './src/js/climate_survey.js',
   './src/js/push_subscripcion.js',
   './src/js/certificate_generator.js',
-  // cloud_storage.js y bitacora_export.js retirados el 02-ago-2026 (ver
-  // index.html) — si siguieran en esta lista, cache.addAll() fallaría al
-  // intentar descargar un archivo que ya no existe y rompería el modo
-  // offline completo, no solo el de estos dos archivos.
   './src/js/parvularia_module.js',
-  './assets/branding/Logo_MiRice_Tarapaca.svg',
   './assets/branding/Logo oficial de toda la plataforma y proyecto.png',
   './assets/branding/Logo MiRice Android.png',
-  './assets/branding/Logo MiRice IOS.png',
   './assets/branding/LOGO DE LICEO DE HUARA.png',
-  // LOGO DEL LICEO DE HUARA REDONDO.png ya no se precachea: no está
-  // referenciado en ningún HTML/JS actual (29-jul-2026). Si se vuelve a
-  // usar, hay que agregarlo aquí de nuevo — pero ya optimizado (262 KB,
-  // antes 9.7 MB) no sería tan grave si se reincorpora.
-  './assets/branding/Logo convivencia educativa liceo huara tamarugal.jpg'
+  './assets/branding/Logo convivencia educativa liceo huara tamarugal.jpg',
+  './assets/branding/qr-mirice.png',
+  './assets/branding/icon-192.png',
+  './assets/branding/icon-512.png',
+  './assets/branding/icon-192-maskable.png',
+  './assets/branding/icon-512-maskable.png'
 ];
 
 // Instalación del Service Worker: Guardar recursos estáticos en caché
@@ -87,7 +83,7 @@ self.addEventListener('push', (event) => {
     icon: './assets/branding/Logo MiRice Android.png',
     badge: './assets/branding/Logo MiRice Android.png',
     vibrate: [100, 50, 100],
-    data: { url: data.url || './index.html' }
+    data: { url: data.url || './' }
   };
   event.waitUntil(
     self.registration.showNotification(data.title, options)
@@ -98,7 +94,7 @@ self.addEventListener('push', (event) => {
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
 
-  const relUrl = (event.notification.data && event.notification.data.url) ? event.notification.data.url : './index.html?notif=daily';
+  const relUrl = (event.notification.data && event.notification.data.url) ? event.notification.data.url : './?notif=daily';
   const targetUrl = new URL(relUrl, self.location.origin).href;
 
   event.waitUntil(
@@ -106,7 +102,8 @@ self.addEventListener('notificationclick', (event) => {
       // 1. Si la aplicación ya está abierta en una pestaña o PWA, enfocarla y navegar
       for (let i = 0; i < windowClients.length; i++) {
         const client = windowClients[i];
-        if (client.url && client.url.includes('index.html') && 'focus' in client) {
+        const clientPath = client.url ? new URL(client.url).pathname : '';
+        if ((clientPath === '/' || clientPath.includes('index.html')) && 'focus' in client) {
           if ('navigate' in client) {
             client.navigate(targetUrl);
           }
@@ -140,14 +137,21 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(
     fetch(event.request)
       .then((networkResponse) => {
-        if (networkResponse && networkResponse.status === 200 && event.request.method === 'GET') {
+        if (networkResponse && networkResponse.status === 200 && !networkResponse.redirected && event.request.method === 'GET') {
           const responseClone = networkResponse.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, responseClone));
+          event.waitUntil(
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, responseClone))
+          );
         }
         return networkResponse;
       })
-      .catch(() => {
-        return caches.match(event.request, { ignoreSearch: true }); // los HTML piden app.js?v=X pero el precache guarda sin query; sin esto el precache jamas se usaba
+      .catch(async () => {
+        const cached = await caches.match(event.request, { ignoreSearch: true });
+        if (cached) return cached;
+        if (event.request.mode === 'navigate') {
+          return caches.match('./');
+        }
+        return Response.error();
       })
   );
 });

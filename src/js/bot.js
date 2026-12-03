@@ -11,7 +11,53 @@ const RICE_Bot = {
 	_ultimoTema: null,
 	_ultimaPerspectiva: null,
 	_historialConversacion: [],
+	_memoriaConversacion: [],
 	_ultimoEnvio: 0,
+
+	guardarEnMemoria: function(pregunta, respuestaHtmlOTxt, tema) {
+		if (!this._memoriaConversacion) this._memoriaConversacion = [];
+		let textoLimpio = '';
+		try {
+			const tmp = document.createElement('div');
+			tmp.innerHTML = respuestaHtmlOTxt || '';
+			const elementosExcluir = tmp.querySelectorAll('button, .btn-action, script, style');
+			elementosExcluir.forEach(el => el.remove());
+			textoLimpio = (tmp.textContent || tmp.innerText || '').trim();
+		} catch(e) {
+			textoLimpio = String(respuestaHtmlOTxt || '').replace(/<[^>]*>/g, ' ').trim();
+		}
+		textoLimpio = textoLimpio.replace(/\s+/g, ' ').slice(0, 750);
+
+		this._memoriaConversacion.push({
+			usuario: String(pregunta || '').trim().slice(0, 500),
+			bot: textoLimpio,
+			tema: tema || this._ultimoTema || 'GENERAL',
+			ts: Date.now()
+		});
+
+		// Mantener los últimos 5 turnos para continuidad contextual
+		if (this._memoriaConversacion.length > 5) {
+			this._memoriaConversacion.shift();
+		}
+	},
+
+	obtenerHistorialParaEnvio: function() {
+		if (!this._memoriaConversacion || !Array.isArray(this._memoriaConversacion)) return [];
+		const ahora = Date.now();
+		// Expira memoria si pasaron más de 30 minutos sin interacción
+		const turnosActivos = this._memoriaConversacion.filter(m => (ahora - m.ts) < 30 * 60 * 1000);
+		return turnosActivos.slice(-4).map(m => ({
+			usuario: m.usuario,
+			bot: m.bot
+		}));
+	},
+
+	limpiarMemoria: function() {
+		this._memoriaConversacion = [];
+		this._ultimoTema = null;
+		this._ultimaPerspectiva = null;
+		this._historialConversacion = [];
+	},
 
 	comprenderMensaje: function(texto, rol) {
 		let q = texto.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
@@ -161,7 +207,7 @@ const RICE_Bot = {
 	},
 
 	botonInvitacion: function(pregunta, analisis) {
-		const q = pregunta.replace(/'/g, '').replace(/"/g, '');
+		const qEsc = String(pregunta || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 		const { tema, perspectiva: p } = analisis;
 		const BTNS = {
 			ARMAS: { i: '🚨', t: 'Alertar ahora al Equipo de Convivencia — es urgente' },
@@ -169,6 +215,7 @@ const RICE_Bot = {
 			ACOSO: p.esApoderado ? { i: '🛡️', t: 'Solicitar protección formal para mi pupilo/a' } : p.esTercero ? { i: '🚨', t: 'Avisar de forma anónima por mi compañero/a' } : { i: '🛡️', t: 'Notificar mi situación de forma confidencial' },
 			ROBO: { i: '🎒', t: 'Notificar o solicitar indagación por pérdida de pertenencias' },
 			VIOLENCIA: { i: '⚖️', t: 'Reportar este hecho al Equipo de Convivencia' },
+			MALTRATO_ADULTO: { i: '🛡️', t: 'Reportar situación con funcionario (Protocolo N° 3)' },
 			VIOLENCIA_PAREJA: { i: '💜', t: 'Solicitar contención confidencial con el Equipo de Convivencia Educativa' },
 			EMBARAZO: { i: '🌱', t: 'Coordinar apoyo reservado con el Equipo de Convivencia Educativa' },
 			DOCENTE: p.esApoderado ? { i: '📅', t: 'Solicitar cita con el docente a través de Convivencia' } : { i: '📚', t: 'Consultar sobre mi derecho a ser atendido' },
@@ -179,20 +226,21 @@ const RICE_Bot = {
 			SALUD: { i: '💙', t: 'Solicitar apoyo reservado con el Equipo de Convivencia Educativa' },
 			CONDUCTO_REGULAR: { i: '📋', t: 'Solicitar atención o cita por Conducto Regular' },
 			NEURODIVERSIDAD: { i: '🧩', t: 'Coordinar Plan de Apoyo con el equipo de Inclusión' },
-			CRISIS_VITAL: { i: '🆘', t: 'Conectar AHORA con el Equipo de Convivencia Educativa — urgente' },
+			CRISIS_VITAL: { i: '🆘', t: 'Conectar AHORA con el Equipo de Convivencia Educativa — urgente', crisis: true },
 			NINGUNO: { i: '📩', t: 'Consultar o notificar a Convivencia Educativa' },
 			AMBIGUO: { i: '💬', t: 'Cuéntanos más sobre tu situación' },
 		};
 		const b = BTNS[tema] || BTNS.NINGUNO;
-		const s = 'background:linear-gradient(135deg,#047857 0%,#065f46 100%); color:#fff !important; border:none; font-weight:800; font-size:0.82rem; padding:11px 22px; border-radius:50px; cursor:pointer; box-shadow:0 4px 12px rgba(4,120,87,0.28);';
-		return `<div style="background:#ecfdf5; border:1.5px solid #6ee7b7; border-radius:12px; padding:14px; margin-top:16px; text-align:center;"><span style="font-size:0.78rem; color:#065f46; display:block; margin-bottom:10px;">🔒 Tu comunicación es 100% privada — Circular 781 Mineduc y Ley N° 21.430</span><button onclick="window.irAReporteConfidencial('${q}');" style="${s}">${b.i} ${b.t}</button></div>`;
+		const crisisAttr = b.crisis ? ' data-crisis="true"' : '';
+		return `<div class="bot-cta-card" style="margin-top:10px; text-align:center;"><button type="button" class="btn-ir-reporte" data-asunto="${qEsc}"${crisisAttr}>${b.i} ${b.t}</button></div>`;
 	},
 
 	obtenerContencionEmpatica: function(nombre, rol, tema, esFueraDeColegio = false) {
-		if (esFueraDeColegio) return `<div style="background:#fefce8; border-left:4.5px solid #eab308; padding:13px 16px; border-radius:12px; margin-bottom:14px; color:#713f12; font-size:0.88rem; line-height:1.55;"> 💛 <strong>Hola, ${nombre}. Te escuchamos con mucha atención, respeto y cariño.</strong><br> Aunque las normas del RICE 2026 rigen formalmente dentro del liceo, tu salud y bienestar están por encima de todo. Estamos aquí para orientarte sin juzgarte jamás. </div>`;
-		if (rol === 'apoderado') return `<div style="background:#f0fdf4; border-left:4.5px solid #10b981; padding:13px 16px; border-radius:12px; margin-bottom:14px; color:#065f46; font-size:0.88rem; line-height:1.55;"> 💚 <strong>Hola, ${nombre}. Comprendemos profundamente su inquietud como familia.</strong><br> En el Liceo de Huara su tranquilidad y la protección integral de su hijo/a son nuestra máxima prioridad. Le escuchamos con empatía y estricta confidencialidad. </div>`;
-		if (rol === 'funcionario') return `<div style="background:#f0f9ff; border-left:4.5px solid #0284c7; padding:13px 16px; border-radius:12px; margin-bottom:14px; color:#075985; font-size:0.88rem; line-height:1.55;"> 🤝 <strong>Estimado/a docente o colaborador/a, ${nombre}.</strong><br> Acompañamos su labor con contención y apoyo profesional alineado al RICE 2026 y la Ley de Inclusión. </div>`;
-		return `<div style="background:#ecfdf5; border-left:4.5px solid #047857; padding:13px 16px; border-radius:12px; margin-bottom:14px; color:#047857; font-size:0.88rem; line-height:1.55;"> 🤗 <strong>Hola, ${nombre}. Te escuchamos con mucha empatía, respeto y comprensión.</strong><br> Queremos que sepas que en tu liceo no estás solo/a. Tus sentimientos nos importan profundamente. </div>`;
+		const nomEsc = String(nombre || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+		if (esFueraDeColegio) return `<p style="margin:0 0 8px;">💛 <strong>Hola, ${nomEsc}.</strong> Tu bienestar es prioridad; te orientamos con confidencialidad.</p>`;
+		if (rol === 'apoderado') return `<p style="margin:0 0 8px;">💚 <strong>Hola, ${nomEsc}.</strong> Le escuchamos con respeto y confidencialidad.</p>`;
+		if (rol === 'funcionario') return `<p style="margin:0 0 8px;">🤝 <strong>Estimado/a ${nomEsc}.</strong> Orientación alineada al RICE 2026:</p>`;
+		return `<p style="margin:0 0 8px;">🤗 <strong>Hola, ${nomEsc}.</strong> Te escuchamos con respeto y confidencialidad.</p>`;
 	},
 
 	generarRespuesta: function(pregunta, analisis, resultados, nombre) {
@@ -235,7 +283,7 @@ El <strong>Protocolo N° 14 del RICE 2026</strong> establece apoyos para estudia
 
 		// CONDUCTO REGULAR
 		case 'CONDUCTO_REGULAR':
-			if (es) return `${bannerEmpatico}En el <strong>Liceo de Huara</strong> el Conducto Regular es una garantía de que su voz será escuchada (<strong>RICE 2026 Art. 31 y Circular 781</strong>).<br><br>📌 <strong>1° Nivel — Profesor/a Jefe:</strong> para inquietudes pedagógicas del día a día.<br><br>📌 <strong>2° Nivel — Convivencia Educativa / Equipo de Convivencia Educativa:</strong> para temas de convivencia o apoyo emocional.<br><br>📌 <strong>3° Nivel — Dirección del Liceo:</strong> para casos de mayor complejidad.<br><br>💬 <em>¿Le gustaría coordinar una reunión?</em>${btn}`;
+			if (es) return `${bannerEmpatico}En el <strong>Liceo de Huara</strong> el Conducto Regular es una garantía de que su voz será escuchada (<strong>RICE 2026 Art. 1 y 2 y Circular 781</strong>).<br><br>📌 <strong>1° Nivel — Profesor/a Jefe:</strong> para inquietudes pedagógicas del día a día.<br><br>📌 <strong>2° Nivel — Convivencia Educativa / Equipo de Convivencia Educativa:</strong> para temas de convivencia o apoyo emocional.<br><br>📌 <strong>3° Nivel — Dirección del Liceo:</strong> para casos de mayor complejidad.<br><br>💬 <em>¿Le gustaría coordinar una reunión?</em>${btn}`;
 			return `${bannerEmpatico}El <strong>Liceo de Huara</strong> tiene un equipo dispuesto a escucharte:<br><br>📌 <strong>1. Tu Profesor/a Jefe:</strong> para orientarte en clases y convivencia diaria.<br><br>📌 <strong>2. Convivencia Educativa y Equipo de Convivencia Educativa:</strong> si necesitas desahogarte o recibir ayuda reservada.<br><br>📌 <strong>3. Dirección del Liceo:</strong> para inquietudes de mayor alcance.<br><br>💬 <em>¿Hay algún tema en el que te gustaría que te acompañemos hoy?</em>${btn}`;
 
 		// DROGAS
@@ -287,7 +335,7 @@ El <strong>Protocolo N° 14 del RICE 2026</strong> establece apoyos para estudia
 
 		// CELULAR
 		case 'CELULAR':
-			return `${es ? '👨‍👩‍👧‍👦' : '👋'} <strong>Hola, ${nombre}.</strong><br><br>• <strong>Durante clases:</strong> en silencio y guardado.<br>• <strong>En recreos:</strong> libre uso para comunicarse con la familia.<br>• <strong>Si lo confiscaron:</strong> solo puede retenerse durante la clase — devolución obligatoria al final de la jornada.<br><br><em>¿El celular fue confiscado por más de una jornada? Puedes solicitar su devolución.</em> ${cita('Faltas L-03/L-04/G-08/G-13 — Uso de Celular', '')}${btn}`;
+			return `${es ? '👨‍👩‍👧‍👦' : '👋'} <strong>Hola, ${nombre}.</strong><br><br>• <strong>Durante clases:</strong> el celular debe permanecer apagado y guardado (Ley N° 21.801 y Art. 27-28 RICE).<br>• <strong>En recreos:</strong> prohibido para 1° a 6° Básico; para 7° Básico a IV° Medio solo en zonas habilitadas.<br>• <strong>Si se retira por incumplimiento:</strong> se resguarda en Inspectoría General y se devuelve <strong>exclusivamente al apoderado</strong>.<br><br><em>¿Necesitas orientar o consultar sobre un caso específico?</em> ${cita('Arts. 27, 28 y 33 — Ley N° 21.801', '')}${btn}`;
 
 		// SANCIONES
 		case 'FALTA_SANCION':
@@ -295,7 +343,7 @@ El <strong>Protocolo N° 14 del RICE 2026</strong> establece apoyos para estudia
 
 		// VIOLENCIA FÍSICA
 		case 'VIOLENCIA':
-			if (es) return `👨‍👩‍👧‍👦 <strong>Hola, ${nombre}.</strong> Entiendo la preocupación — esto es serio, y el liceo tiene un protocolo claro para abordarlo (Protocolo N° 2).<br><br>Si quiere que se investigue formalmente: participar en una pelea es Falta Grave o Gravísima si hubo premeditación o lesiones. El liceo cita al apoderado, activa un Acta de Compromiso Restaurativo, suspensión preventiva (1-5 días) y derivación al Equipo de Convivencia Educativa. Si hay lesiones graves, el liceo informa a Carabineros (Ley 20.536). ${cita('Protocolo N° 2 y Art. 40/44-41/45', '')}${btn}`;
+			if (es) return `👨‍👩‍👧‍👦 <strong>Hola, ${nombre}.</strong> Entiendo la preocupación — esto es serio, y el liceo tiene un protocolo claro para abordarlo (Protocolo N° 2).<br><br>Si quiere que se investigue formalmente: participar en una pelea es Falta Grave o Gravísima si hubo premeditación o lesiones. El liceo cita al apoderado, activa un Acta de Compromiso Restaurativo, suspensión preventiva (1-5 días) y derivación al Equipo de Convivencia Educativa. Si hay lesiones graves, el liceo tiene deber legal de denunciar dentro de 24 horas (Art. 175 Código Procesal Penal). ${cita('Protocolo N° 2 y Art. 40/44-41/45', '')}${btn}`;
 			return `👋 <strong>Hola, ${nombre}.</strong> Lo que cuentas es serio, y el liceo tiene un protocolo para esto que busca resolverlo, no solo castigar.<br><br>Si quieres que esto se reporte: las peleas tienen consecuencias claras — citación a apoderados, compromiso de no agresión y eventual suspensión preventiva. El liceo siempre busca que las partes puedan dialogar y reparar la convivencia, no solo sancionar. ${cita('Protocolo N° 2 — Riñas y Violencia Física', '')}${btn}`;
 
 		// VIOLENCIA DE PAREJA
@@ -303,7 +351,7 @@ El <strong>Protocolo N° 14 del RICE 2026</strong> establece apoyos para estudia
 			return `<div style="background:#fef2f2; border-left:4.5px solid #ef4444; padding:14px 16px; border-radius:12px; margin-bottom:14px; color:#991b1b; font-size:0.9rem; line-height:1.6;">
 💜 <strong>Hola, ${nombre}. Nadie tiene derecho a tratarte mal, a gritarte, ni a pegarte. La violencia nunca es normal ni es amor.</strong>
 </div>
-Estás en un espacio seguro. La <strong>Equipo de Convivencia Educativa</strong> te escucha en privado, sin juzgarte ni exponerte (Ley N° 21.430 y Circular 781). Tienes derecho a resguardo escolar y asesoría de la <strong>Ley N° 20.066</strong>.<br><br>
+Estás en un espacio seguro. El <strong>Equipo de Convivencia Educativa</strong> te escucha en privado, sin juzgarte ni exponerte (Ley N° 21.430 y Circular 781). Tienes derecho a resguardo escolar y asesoría de la <strong>Ley N° 20.066</strong>.<br><br>
 💬 <em>¿Te gustaría que el Equipo de Convivencia Educativa te atienda hoy mismo?</em> ${cita('Ley N° 21.430 y Ley N° 20.066', '')}${btn}`;
 
 		// EMBARAZO
@@ -313,7 +361,7 @@ Estás en un espacio seguro. La <strong>Equipo de Convivencia Educativa</strong>
 
 		// SALUD MENTAL
 		case 'SALUD':
-			return `${es ? '👨‍👩‍👧‍👦' : '👋'} <strong>Hola, ${nombre}. Lo que describes merece atención y el liceo está aquí para apoyar.</strong><br><br>${p.esTercero ? 'Tu preocupación por tu compañero/a puede hacer la diferencia.' : 'No tienes que cargar esto solo/a.'}<br><br>La <strong>Equipo de Convivencia Educativa</strong> puede brindar contención emocional en total confidencialidad y derivar a redes de salud externas si es necesario.<br><br><em>¿Hay algo específico que te preocupe?</em>${btn}`;
+			return `${es ? '👨‍👩‍👧‍👦' : '👋'} <strong>Hola, ${nombre}. Lo que describes merece atención y el liceo está aquí para apoyar.</strong><br><br>${p.esTercero ? 'Tu preocupación por tu compañero/a puede hacer la diferencia.' : 'No tienes que cargar esto solo/a.'}<br><br>El <strong>Equipo de Convivencia Educativa</strong> puede brindar contención emocional en total confidencialidad y derivar a redes de salud externas si es necesario.<br><br><em>¿Hay algo específico que te preocupe?</em>${btn}`;
 
 		// DERECHOS
 		case 'DERECHOS':
@@ -325,23 +373,20 @@ Estás en un espacio seguro. La <strong>Equipo de Convivencia Educativa</strong>
 			if (resultados && resultados.length > 0) {
 				const enc = es ? `Comprendemos su inquietud. Orientación del <strong>RICE 2026 y Circular 781 Mineduc</strong>:` : `Te escuchamos. Según el <strong>RICE 2026</strong>:`;
 				const resaltarTexto = (texto, consulta) => {
-					if (!consulta || consulta.length < 3) return texto.replace(/\n/g, '<br>');
+					const textoLimpio = String(texto || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+					const extracto = textoLimpio.length > 420 ? textoLimpio.slice(0, 420) + '…' : textoLimpio;
+					if (!consulta || consulta.length < 3) return extracto.replace(/\n/g, '<br>');
 					const palabras = consulta.toLowerCase().split(/\s+/).filter(w => w.length > 3 && !['sobre', 'como', 'para', 'este', 'esta'].includes(w));
-					if (palabras.length === 0) return texto.replace(/\n/g, '<br>');
-					let res = texto;
-					palabras.forEach(p => {
-						const reg = new RegExp(`(${p})`, 'gi');
-						res = res.replace(reg, '<mark style="background:#fef08a; color:#854d0e; padding:1px 4px; border-radius:4px; font-weight:700;">$1</mark>');
-					});
-					return res.replace(/\n/g, '<br>');
+					if (palabras.length === 0) return extracto.replace(/\n/g, '<br>');
+					const escapedWords = palabras.map(w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+					const reg = new RegExp(`(${escapedWords.join('|')})`, 'gi');
+					return extracto.replace(reg, '<mark style="background:#fef08a; color:#854d0e; padding:0 3px; border-radius:3px; font-weight:700;">$1</mark>').replace(/\n/g, '<br>');
 				};
 				let html = `${bannerDefault}${enc}<br><br>`;
-				// BUG #2 FIX: usar analisis.q en lugar de textoLimpio
 				resultados.forEach(art => {
 					const contenidoResaltado = resaltarTexto(art.contenido, analisis.q);
-					html += `<div style="background:#fff; border:1.5px solid #cbd5e1; border-left:4px solid #047857; padding:14px; border-radius:12px; margin-bottom:12px; box-shadow:0 3px 10px rgba(0,0,0,0.04);"><strong style="color:#047857; font-size:0.92rem; display:block; margin-bottom:6px;">📖 ${art.seccion} — ${art.titulo}</strong><div style="font-size:0.85rem; color:#1e293b; line-height:1.6;">${contenidoResaltado}</div></div>`;
+					html += `<div style="border-left:3px solid rgba(255,255,255,0.5); padding-left:10px; margin-bottom:10px;"><strong>📖 ${art.seccion} — ${art.titulo}</strong><br><span style="font-size:0.84rem; line-height:1.5;">${contenidoResaltado}</span></div>`;
 				});
-				html += `<p style="font-size:0.82rem; color:#475569; margin-top:8px;">💡 <em>Todas las medidas se aplican garantizando el debido proceso y la confidencialidad.</em></p>`;
 				html += btn;
 				return html;
 			}
@@ -364,8 +409,25 @@ Estás en un espacio seguro. La <strong>Equipo de Convivencia Educativa</strong>
 		}
 		await new Promise(resolve => setTimeout(resolve, 900));
 
+		// MEMORIA CONVERSACIONAL Y CONTINUIDAD DEL HILO
+		let queryBusqueda = pregunta;
+		const esSeguimientoOComplemento =
+			/^(y\b|pero\b|entonces\b|ademas\b|en ese caso|si es asi|y si\b|que pasa si|quien\b|donde\b|cuando\b|como se|a la tercera|a la segunda|y me\b|me pueden\b|que consecuencia|cual es el plazo|cuanto tiempo)/i.test(pregunta.trim()) ||
+			(pregunta.trim().length < 32 && this._memoriaConversacion && this._memoriaConversacion.length > 0);
+
+		if (esSeguimientoOComplemento && this._memoriaConversacion && this._memoriaConversacion.length > 0) {
+			const ultimo = this._memoriaConversacion[this._memoriaConversacion.length - 1];
+			// Expandir búsqueda semántica RAG con el tema anterior para recuperar los artículos normativos relevantes
+			queryBusqueda = pregunta + ' ' + (this._ultimoTema || ultimo.tema || '') + ' ' + ultimo.usuario.slice(0, 50);
+		}
+
 		let resultadosLocales = [];
-		try { resultadosLocales = (typeof RICE_SearchEngine !== 'undefined') ? RICE_SearchEngine.buscar(pregunta, 3) : []; } catch(e) {}
+		try {
+			resultadosLocales = (typeof RICE_SearchEngine !== 'undefined') ? RICE_SearchEngine.buscar(queryBusqueda, 3) : [];
+			if (resultadosLocales.length === 0 && queryBusqueda !== pregunta) {
+				resultadosLocales = (typeof RICE_SearchEngine !== 'undefined') ? RICE_SearchEngine.buscar(pregunta, 3) : [];
+			}
+		} catch(e) {}
 
 		const analisis = this.comprenderMensaje(pregunta, rol);
 
@@ -373,16 +435,23 @@ Estás en un espacio seguro. La <strong>Equipo de Convivencia Educativa</strong>
 			try {
 				// El system prompt ya NO se arma aquí: vive en api/chat.js, en el
 				// servidor, donde el cliente no puede reemplazarlo (27-ago-2026).
-				// Solo se envía la pregunta, el contexto RICE del buscador local,
-				// el nombre de pila (cosmético) y el token de sesión.
+				// Se envía la pregunta, el contexto RICE, el nombre cosmético,
+				// el token de sesión y el historial de turnos recientes para memoria continua.
 				const contextoRICE = resultadosLocales.map(art => `${art.seccion} - ${art.titulo}: ${art.contenido}`).join('\n');
+				const historialMemoria = this.obtenerHistorialParaEnvio();
+
 				const responseGemini = await fetch('/api/chat', {
 					method: 'POST',
 					headers: {
 						'Content-Type': 'application/json',
 						Authorization: 'Bearer ' + (window.miriceSesionToken || '')
 					},
-					body: JSON.stringify({ pregunta: pregunta, contexto: contextoRICE, nombre: nombre })
+					body: JSON.stringify({
+						pregunta: pregunta,
+						contexto: contextoRICE,
+						nombre: nombre,
+						historial: historialMemoria
+					})
 				});
 				if (responseGemini.ok) {
 					const dataGemini = await responseGemini.json();
@@ -392,9 +461,13 @@ Estás en un espacio seguro. La <strong>Equipo de Convivencia Educativa</strong>
 						// La salida del modelo se escapa antes de insertarse con innerHTML:
 						// nunca debe poder inyectar etiquetas HTML en la conversación.
 						const textoSeguro = rawText.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-						let formattedText = textoSeguro.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>').replace(/\*(.*?)\*/g, '<em>$1</em>').replace(/\n\n/g, '<br><br>').replace(/\n/g, '<br>');
-						const respuestaGeminiHtml = `<div style="background:#f0fdf4; border-left:4.5px solid #10b981; padding:16px 18px; border-radius:14px; margin-bottom:14px; color:#065f46; font-size:0.92rem; line-height:1.65; box-shadow:0 3px 12px rgba(16,185,129,0.08);">🤗 ${formattedText}</div>${btnAction}`;
+						let formattedText = textoSeguro.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>').replace(/\*(.*?)\*/g, '<em>$1</em>').replace(/\n\n+/g, '<br><br>').replace(/\n/g, '<br>');
+						const respuestaGeminiHtml = `🤗 ${formattedText}${btnAction}`;
 						if (typeof window.guardarEnHistorialChat === 'function') window.guardarEnHistorialChat(pregunta, respuestaGeminiHtml);
+
+						// Guardar en la memoria continua de la conversación activa
+						this.guardarEnMemoria(pregunta, rawText, analisis.tema);
+
 						return { exito: true, mensaje: respuestaGeminiHtml, articulosCados: resultadosLocales };
 					}
 				}
@@ -406,10 +479,14 @@ Estás en un espacio seguro. La <strong>Equipo de Convivencia Educativa</strong>
 		try {
 			const respuesta = this.generarRespuesta(pregunta, analisis, resultadosLocales, nombre);
 			if (typeof window.guardarEnHistorialChat === 'function') window.guardarEnHistorialChat(pregunta, respuesta);
+			this.guardarEnMemoria(pregunta, respuesta, analisis.tema);
 			return { exito: true, mensaje: respuesta, articulosCados: resultadosLocales };
 		} catch (err) {
 			console.error("Error RICE_Bot:", err);
-			return { exito: true, mensaje: `<div style="background:#ecfdf5; border-left:4.5px solid #047857; padding:13px 16px; border-radius:12px; color:#047857;">🤗 <strong>Hola, ${nombre}. Te escuchamos con toda nuestra atención.</strong><br>En el Liceo de Huara todas las consultas se abordan con confidencialidad absoluta (Circular 781 y Ley N° 21.430).</div><div style="text-align:center; margin-top:12px;"><button onclick="window.irAReporteConfidencial('${pregunta.replace(/'/g, '')}');" style="background:#047857; color:#fff; font-weight:800; padding:10px 22px; border-radius:50px; border:none; cursor:pointer;">📩 Consultar a Convivencia Educativa</button></div>`, articulosCados: [] };
+			const qEscFallback = String(pregunta || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+			const fallbackMsg = `🤗 <strong>Hola, ${nombre}. Te escuchamos con toda nuestra atención.</strong><br>En el Liceo de Huara todas las consultas se abordan con confidencialidad absoluta (Circular 781 y Ley N° 21.430).<div class="bot-cta-card" style="margin-top:10px; text-align:center;"><button type="button" class="btn-ir-reporte" data-asunto="${qEscFallback}">📩 Consultar a Convivencia Educativa</button></div>`;
+			this.guardarEnMemoria(pregunta, fallbackMsg, 'GENERAL');
+			return { exito: true, mensaje: fallbackMsg, articulosCados: [] };
 		}
 	}
 };

@@ -80,6 +80,10 @@ module.exports = async function handler(req, res) {
     res.status(401).json({ error: 'sesion_requerida' });
     return;
   }
+  if (sesion.cam) {
+    res.status(403).json({ error: 'cambio_requerido' });
+    return;
+  }
 
   // Límite adicional por cuenta: el de IP no basta si varias personas
   // comparten red (todo el liceo sale por la misma conexión).
@@ -123,30 +127,60 @@ module.exports = async function handler(req, res) {
     .slice(0, NOMBRE_MAXIMO) ||
     (rol === 'apoderado' ? 'Apoderado/a' : rol === 'funcionario' ? 'Colaborador/a' : 'Estudiante');
 
+  // Historial multi-turno para mantener memoria de la conversación (hasta 4 turnos recientes)
+  let bloqueHistorial = '';
+  if (Array.isArray(cuerpo.historial) && cuerpo.historial.length > 0) {
+    const turnosValidos = cuerpo.historial
+      .slice(-4)
+      .map((t) => {
+        const u = String(t.usuario || t.pregunta || '').replace(/[<>"'`]/g, '').trim().slice(0, 500);
+        const b = String(t.bot || t.respuesta || '').replace(/<[^>]*>/g, '').trim().slice(0, 700);
+        return { u, b };
+      })
+      .filter((t) => t.u && t.b);
+
+    if (turnosValidos.length > 0) {
+      bloqueHistorial =
+        '\n\n[MEMORIA DE LA CONVERSACIÓN PREVIA — HILO CONTINUO]:\n' +
+        turnosValidos
+          .map((t, idx) => `Turno ${idx + 1}:\n- ${nombre.toUpperCase()}: "${t.u}"\n- ORIENTADOR RICE: "${t.b}"`)
+          .join('\n\n') +
+        '\n(INSTRUCCIÓN DE MEMORIA Y CONTINUIDAD: El usuario está complementando o haciendo una repregunta sobre el tema anterior. Mantén el hilo de la conversación, no reinicies la explicación desde cero y responde con exactitud a su complemento o duda específica basándote en el contexto del RICE.)';
+    }
+  }
+
   const promptCompleto =
     armarPromptSistema(nombre, rol) +
     '\n\n[CONTEXTO RICE]:\n' + (contexto || '(sin artículos relacionados encontrados)') +
-    '\n\n[MENSAJE DE ' + nombre.toUpperCase() + ']:\n"' + pregunta + '"';
+    bloqueHistorial +
+    '\n\n[MENSAJE / PREGUNTA O COMPLEMENTO DE ' + nombre.toUpperCase() + ']:\n"' + pregunta + '"';
 
   try {
-    const respuestaGemini = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent?key=${apiKey}`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{ role: 'user', parts: [{ text: promptCompleto }] }],
-          // thinkingLevel: "minimal" reemplaza al thinkingBudget:0 anterior
-          // (02-ago-2026, ver guía de Gemini 3.5). Sin acotar el razonamiento
-          // interno, esos tokens se descuentan del mismo límite que la
-          // respuesta visible y la respuesta se cortaba a mitad de frase.
-          generationConfig: {
-            maxOutputTokens: 1024,
-            thinkingConfig: { thinkingLevel: 'minimal' },
-          }
-        })
-      }
-    );
+    const control = new AbortController();
+    const reloj = setTimeout(() => control.abort(), 8500);
+    let respuestaGemini;
+    try {
+      respuestaGemini = await fetch(
+        'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent',
+        {
+          method: 'POST',
+          signal: control.signal,
+          headers: {
+            'Content-Type': 'application/json',
+            'x-goog-api-key': apiKey,
+          },
+          body: JSON.stringify({
+            contents: [{ role: 'user', parts: [{ text: promptCompleto }] }],
+            generationConfig: {
+              maxOutputTokens: 1024,
+              thinkingConfig: { thinkingLevel: 'minimal' },
+            }
+          })
+        }
+      );
+    } finally {
+      clearTimeout(reloj);
+    }
 
     if (!respuestaGemini.ok) {
       res.status(502).json({ error: 'gemini_no_disponible' });

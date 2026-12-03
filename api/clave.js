@@ -112,6 +112,12 @@ async function manejarCambio(req, res) {
   if (!persona || !claveCoincide(claveActual, persona.clave_sal, persona.clave_hash)) {
     return res.status(401).json({ error: 'clave_actual_incorrecta' });
   }
+  if (mantener && persona.panel_admin) {
+    return res.status(403).json({
+      error: 'cambio_obligatorio_admin',
+      texto: 'Las cuentas con acceso al panel directivo deben cambiar la contraseña inicial por seguridad.',
+    });
+  }
 
   const cambios = mantener
     ? {

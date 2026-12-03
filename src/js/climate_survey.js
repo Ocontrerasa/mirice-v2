@@ -35,12 +35,21 @@
     const card = document.getElementById('card-termometro-clima');
     if (!card) return;
 
+    function esc(s) {
+      return String(s == null ? '' : s)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
     let data;
     try {
       const resp = await fetch('/api/encuesta', {
         headers: { Authorization: 'Bearer ' + (window.miriceSesionToken || '') }
       });
-      data = await resp.json();
+      data = await resp.json().catch(() => null);
       if (!resp.ok || !data || data.estado !== 'ok') throw new Error('respuesta_no_ok');
     } catch (e) {
       card.innerHTML = `
@@ -54,11 +63,11 @@
       card.outerHTML = `
         <div id="card-termometro-clima" style="background:#f8fafc; border:1.5px solid #cbd5e1; border-radius:16px; padding:18px; margin-top:14px; box-shadow:0 4px 14px rgba(0,0,0,0.03);">
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
-            <span style="font-size:0.75rem; font-weight:800; color:#047857; background:#e6f4ea; padding:3px 10px; border-radius:50px;">📊 RESPUESTA REGISTRADA (${data.periodo})</span>
+            <span style="font-size:0.75rem; font-weight:800; color:#047857; background:#e6f4ea; padding:3px 10px; border-radius:50px;">📊 RESPUESTA REGISTRADA (${esc(data.periodo)})</span>
             <span style="font-size:0.75rem; color:#64748b; font-weight:600;">🔒 100% Anónimo</span>
           </div>
           <h4 style="font-size:0.95rem; font-weight:800; color:#0f172a; margin-bottom:6px;">¡Gracias por participar en el Termómetro de Clima Escolar! 👋</h4>
-          <p style="font-size:0.84rem; color:#334155; line-height:1.45; margin:0;">${data.texto}</p>
+          <p style="font-size:0.84rem; color:#334155; line-height:1.45; margin:0;">${esc(data.texto)}</p>
         </div>`;
       return;
     }
@@ -75,12 +84,12 @@
 
     const preguntasHtml = data.preguntas.map((p, i) => `
       <div style="margin-bottom:14px;">
-        <label style="font-size:0.85rem; font-weight:700; color:#0f172a; display:block; margin-bottom:6px;">
-          ${i + 1}. ${p.texto}
+        <label for="clima-p-${esc(p.id)}" style="font-size:0.85rem; font-weight:700; color:#0f172a; display:block; margin-bottom:6px;">
+          ${i + 1}. ${esc(p.texto)}
         </label>
-        <select id="clima-p-${p.id}" required style="width:100%; padding:10px; border-radius:8px; border:1px solid #cbd5e1; font-size:0.85rem; background:#ffffff; color:#0f172a;">
+        <select id="clima-p-${esc(p.id)}" required style="width:100%; padding:10px; border-radius:8px; border:1px solid #cbd5e1; font-size:0.85rem; background:#ffffff; color:#0f172a;">
           <option value="">-- Selecciona una opción --</option>
-          ${(p.opciones || []).map(o => `<option value="${o}">${o}</option>`).join('')}
+          ${(p.opciones || []).map(o => `<option value="${esc(o)}">${esc(o)}</option>`).join('')}
         </select>
       </div>
     `).join('');
@@ -88,7 +97,7 @@
     card.outerHTML = `
       <div id="card-termometro-clima" style="background:#ffffff; border:1.5px solid #cbd5e1; border-left:5px solid #047857; border-radius:16px; padding:18px; margin-top:14px; box-shadow:0 4px 16px rgba(0,0,0,0.04);">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:10px;">
-          <span style="font-size:0.75rem; font-weight:800; color:#047857; background:#e6f4ea; padding:3px 10px; border-radius:50px;">📊 ENCUESTA ANÓNIMA SEMANAL (${data.periodo})</span>
+          <span style="font-size:0.75rem; font-weight:800; color:#047857; background:#e6f4ea; padding:3px 10px; border-radius:50px;">📊 ENCUESTA ANÓNIMA SEMANAL (${esc(data.periodo)})</span>
           <span style="font-size:0.75rem; color:#047857; font-weight:700;">🔒 100% Anónimo y Estadístico</span>
         </div>
         <h4 style="font-size:0.98rem; font-weight:800; color:#0f172a; margin-bottom:6px;">🌱 Termómetro de Clima Escolar</h4>
@@ -131,7 +140,7 @@
         },
         body: JSON.stringify({ respuestas })
       });
-      const data = await resp.json();
+      const data = await resp.json().catch(() => null);
 
       if (resp.status === 409) {
         // Ya se había registrado (ej. dos pestañas abiertas) — no es un

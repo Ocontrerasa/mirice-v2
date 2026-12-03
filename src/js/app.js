@@ -182,18 +182,26 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // --- FUNCIONES AUXILIARES DEL CHATBOT RICE ---
-  function formatMarkdownToHtml(text) {
+  function escaparHtmlChat(str) {
+    return String(str == null ? '' : str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function formatMarkdownToHtml(text, esTextoPlanoUsuario) {
     if (!text) return '';
-    // Si el texto contiene HTML (etiquetas), no convertir \n dentro de atributos
-    // Estrategia: reemplazar \n SOLO cuando no estamos dentro de una etiqueta HTML
-    let out = text
+    const base = esTextoPlanoUsuario ? escaparHtmlChat(text) : String(text);
+    let out = base
       .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
       .replace(/\*(.*?)\*/g, '<em>$1</em>')
       .replace(/`([^`]+)`/g, '<code>$1</code>');
-    // Reemplazar \n con <br> solo si NO es parte de un atributo HTML (no dentro de < ... >)
-    // Solución segura: colapsar espacios internos de atributos y luego convertir \n restantes
-    out = out.replace(/(<[^>]*?)\n([^>]*?>)/g, '$1 $2'); // \n dentro de etiquetas → espacio
-    out = out.replace(/\n\n/g, '<br><br>').replace(/\n/g, '<br>');
+    out = out.replace(/(<[^>]*?)\n([^>]*?>)/g, '$1 $2');
+    // Evitar saltos triples cuando el bot ya inserto <br> antes de un salto de linea
+    out = out.replace(/(<br\s*\/?>)\s*\n+/gi, '$1');
+    out = out.replace(/\n\n+/g, '<br><br>').replace(/\n/g, '<br>');
     return out;
   }
 
@@ -227,10 +235,10 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function agregarBurbujaEn(texto, tipo, container) {
-    if (!container) return;
+    if (!container) return null;
     const bubble = document.createElement('div');
     bubble.className = `chat-bubble ${tipo}-bubble`;
-    
+
     if (tipo === 'user') {
       bubble.style.alignSelf = 'flex-end';
     } else if (tipo === 'bot') {
@@ -239,8 +247,9 @@ document.addEventListener('DOMContentLoaded', () => {
       bubble.style.alignSelf = 'center';
     }
 
-    bubble.innerHTML = formatMarkdownToHtml(texto);
+    bubble.innerHTML = formatMarkdownToHtml(texto, tipo === 'user');
     container.appendChild(bubble);
+    return bubble;
   }
 
   function agregarChipsEn(articulosCados, container) {
@@ -271,20 +280,21 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  // Modal de Aceptación Legal en Primer Inicio por RUT
+  // Modal de Aceptación Legal en Primer Inicio por RUT y Dispositivo
   function verificarEAbrirSesion(role, userData) {
     const rutKey = window.obtenerRutKeySeguro(userData);
-    const termsAccepted = localStorage.getItem('mirice_terms_accepted_' + rutKey);
+    const termsAcceptedRut = localStorage.getItem('mirice_terms_accepted_' + rutKey);
+    const termsAcceptedDevice = localStorage.getItem('mirice_terminos_y_privacidad_aceptados') === 'true';
 
-    if (termsAccepted) {
-      // Ya aceptó en una sesión anterior -> ingresar directo al dashboard
+    if (termsAcceptedRut || termsAcceptedDevice) {
+      // Ya aceptó la primera vez en este dispositivo o cuenta -> NUNCA volver a mostrar
       roleLoginScreen.classList.remove('active');
       setTimeout(() => {
         roleLoginScreen.style.display = 'none';
         ingresarAlRol(role, userData);
       }, 300);
     } else {
-      // Primera vez iniciando sesión con este RUT -> desplegar modal con scroll obligatorio
+      // Primera y única vez -> desplegar modal amigable con scroll guiado y botón táctil
       abrirModalPrimerInicio(role, userData);
     }
   }
@@ -296,6 +306,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const chkUnderstand = document.getElementById('chk-lirmi-understand');
     const chkContainer = document.getElementById('chk-container-label');
     const btnContinue = document.getElementById('btn-lirmi-continue');
+    const progressBar = document.getElementById('scroll-progress-bar');
+    const progressPct = document.getElementById('scroll-progress-pct');
+    const btnScrollHelper = document.getElementById('btn-scroll-bottom-helper');
 
     if (!lirmiModal || !scrollBox || !chkUnderstand || !btnContinue) {
       ingresarAlRol(role, userData);
@@ -317,33 +330,69 @@ document.addEventListener('DOMContentLoaded', () => {
       btnContinue.disabled = true;
       btnContinue.style.opacity = '0.5';
 
+      if (progressBar) progressBar.style.width = '0%';
+      if (progressPct) progressPct.textContent = '0%';
+
       if (hintMsg) {
         hintMsg.style.display = 'block';
         hintMsg.style.background = '#fffbebfb';
         hintMsg.style.color = '#b45309';
         hintMsg.style.borderColor = '#fde68a';
-        hintMsg.innerHTML = '📜 Desplázate hasta el final del recuadro superior para habilitar la casilla de aceptación.';
+        hintMsg.innerHTML = '📜 Desliza hacia abajo en el recuadro o toca el botón para habilitar la casilla.';
       }
 
-      // Handler para detectar scroll hasta el fondo
-      function verificarScrollFondo() {
-        const atBottom = (scrollBox.scrollHeight - scrollBox.scrollTop <= scrollBox.clientHeight + 15);
-        if (atBottom) {
-          chkUnderstand.disabled = false;
-          if (chkContainer) {
-            chkContainer.style.opacity = '1';
-            chkContainer.style.pointerEvents = 'auto';
-          }
-          if (hintMsg) {
-            hintMsg.style.background = '#ecfdf5';
-            hintMsg.style.color = '#047857';
-            hintMsg.style.borderColor = '#a7f3d0';
-            hintMsg.innerHTML = '✅ Documento leído hasta el final. Ya puedes marcar la casilla y continuar.';
-          }
+      function desbloquearAceptacion() {
+        chkUnderstand.disabled = false;
+        chkUnderstand.checked = true; // Auto-marcar para máxima comodidad en celulares
+        if (chkContainer) {
+          chkContainer.style.opacity = '1';
+          chkContainer.style.pointerEvents = 'auto';
+        }
+        btnContinue.disabled = false;
+        btnContinue.style.opacity = '1';
+
+        if (progressBar) progressBar.style.width = '100%';
+        if (progressPct) progressPct.textContent = '100%';
+
+        if (hintMsg) {
+          hintMsg.style.background = '#ecfdf5';
+          hintMsg.style.color = '#047857';
+          hintMsg.style.borderColor = '#6ee7b7';
+          hintMsg.innerHTML = '✅ <strong>¡Documento revisado!</strong> Casilla confirmada. Ya puedes ingresar.';
+        }
+        if (btnScrollHelper) {
+          btnScrollHelper.style.background = '#ecfdf5';
+          btnScrollHelper.style.borderColor = '#10b981';
+          btnScrollHelper.innerHTML = '<span>✅ Llegaste al final del documento</span>';
         }
       }
 
-      scrollBox.onscroll = verificarScrollFondo;
+      function actualizarProgreso() {
+        const maxScroll = scrollBox.scrollHeight - scrollBox.clientHeight;
+        if (maxScroll <= 0) {
+          desbloquearAceptacion();
+          return;
+        }
+        const currentScroll = scrollBox.scrollTop;
+        const pct = Math.min(100, Math.round((currentScroll / maxScroll) * 100));
+        if (progressBar) progressBar.style.width = pct + '%';
+        if (progressPct) progressPct.textContent = pct + '%';
+
+        // Umbral generoso para celulares: 80% o menos de 45px del final
+        if (pct >= 80 || (scrollBox.scrollHeight - currentScroll <= scrollBox.clientHeight + 45)) {
+          desbloquearAceptacion();
+        }
+      }
+
+      scrollBox.onscroll = actualizarProgreso;
+
+      // Botón auxiliar de ayuda táctil: con 1 toque desliza al final y desbloquea
+      if (btnScrollHelper) {
+        btnScrollHelper.onclick = function() {
+          scrollBox.scrollTo({ top: scrollBox.scrollHeight, behavior: 'smooth' });
+          setTimeout(desbloquearAceptacion, 250);
+        };
+      }
 
       // Checkbox event
       chkUnderstand.onchange = function() {
@@ -355,7 +404,8 @@ document.addEventListener('DOMContentLoaded', () => {
       btnContinue.onclick = function() {
         if (!chkUnderstand.checked) return;
 
-        // Registrar la aceptación permanente para este RUT
+        // Registrar la aceptación permanente en el dispositivo y por RUT (para que NO vuelva a aparecer nunca más)
+        localStorage.setItem('mirice_terminos_y_privacidad_aceptados', 'true');
         localStorage.setItem('mirice_terms_accepted_' + window.obtenerRutKeySeguro(userData), new Date().toISOString());
 
         lirmiModal.style.display = 'none';
@@ -779,7 +829,7 @@ document.addEventListener('DOMContentLoaded', () => {
             <!-- Avatar del estudiante + bienvenida -->
             <div style="display:flex; align-items:center; gap:16px; margin-bottom:14px;">
               <div id="est-perfil-avatar-display" style="font-size:2.8rem; background:linear-gradient(135deg,#ecfdf5 0%,#d1fae5 100%); width:68px; height:68px; border-radius:18px; border:2.5px solid #10b981; display:flex; align-items:center; justify-content:center; box-shadow:0 4px 14px rgba(16,185,129,0.18); flex-shrink:0; cursor:pointer;" onclick="window.mostrarModalEditarPerfil()" title="Editar avatar">
-                ${localStorage.getItem('mirice_avatar_' + (userData.rut_limpio || '').replace(/[^a-zA-Z0-9]/g,'')) || '💻'}
+                ${localStorage.getItem('mirice_avatar_' + window.obtenerRutKeySeguro(userData)) || '💻'}
               </div>
               <div>
                 <h3 style="font-size: 1.2rem; color: var(--primary); margin-bottom: 4px;">¡Bienvenido, ${userData.nombre}! 👋</h3>
@@ -905,35 +955,34 @@ document.addEventListener('DOMContentLoaded', () => {
 
         <!-- SECCIÓN 3: Chatbot RICE Inteligente -->
         <div id="est-chat" class="role-view-section">
-          <div style="padding: 14px 16px 8px; flex-shrink:0;">
-            <h3 style="color: var(--primary); font-size: 1.1rem; font-weight: 600; margin-bottom: 4px;">👨‍🏫 Orientador Virtual RICE</h3>
-            <p style="color: var(--text-muted); font-size: 0.78rem; line-height:1.4;">
-              Consulta rápida y orientación confinada estrictamente al reglamento institucional.
-            </p>
+          <div class="chat-header-bar" style="padding: 10px 14px 6px; flex-shrink:0; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <div>
+              <h3 style="color: var(--primary); font-size: 1.05rem; font-weight: 600; margin: 0;">👨‍🏫 Orientador Virtual RICE</h3>
+              <p class="chat-header-desc" style="color: var(--text-muted); font-size: 0.78rem; line-height:1.4; margin:2px 0 0;">
+                Consulta y complementa preguntas sobre el reglamento con memoria activa de conversación.
+              </p>
+            </div>
+            <button type="button" class="btn-clear-chat-memory" data-chat-target="chat-messages" style="background:#f1f5f9; border:1px solid #cbd5e1; border-radius:20px; padding:4px 10px; font-size:0.75rem; color:#047857; font-weight:700; cursor:pointer;" title="Reiniciar tema y memoria">
+              🔄 Nuevo tema
+            </button>
           </div>
           <div class="chat-wrapper">
             <!-- Historial de Conversación -->
-            <div id="chat-messages" aria-live="polite" style="flex:1; min-height:0; padding:16px; overflow-y:auto; display:flex; flex-direction:column; gap:12px; font-size:0.85rem;">
+            <div id="chat-messages" aria-live="polite" style="flex:1; min-height:0; padding:14px; overflow-y:auto; display:flex; flex-direction:column; gap:10px; font-size:0.86rem;">
               <!-- Mensaje de bienvenida -->
-              <div class="chat-bubble bot-bubble" style="align-self:flex-start; background:var(--primary); color:white; padding:10px 14px; border-radius:var(--radius-md) var(--radius-md) var(--radius-md) 0; max-width:85%; line-height:1.4;">
-                ¡Hola, ${userData.nombre.split(' ')[0]}! Soy tu Orientador del RICE. ¿Tienes alguna duda sobre atrasos, inasistencias, faltas, Ley de Autismo, embarazo o protocolos del Liceo de Huara? Pregúntame e investigaré de inmediato.
+              <div class="chat-bubble bot-bubble" style="align-self:flex-start; background:var(--primary); color:white; padding:10px 14px; border-radius:var(--radius-md) var(--radius-md) var(--radius-md) 0; max-width:90%; line-height:1.45;">
+                ¡Hola, ${escaparHtmlChat(userData.nombre.split(' ')[0])}! Soy tu Orientador del RICE. ¿Tienes alguna duda sobre atrasos, inasistencias, faltas, Ley de Autismo, embarazo o protocolos del Liceo de Huara? Pregúntame e investigaré de inmediato.
               </div>
             </div>
             <!-- Indicador de Carga -->
-            <div id="chat-typing-indicator" aria-live="assertive" style="display:none; padding:8px 14px; align-self:flex-start; background:rgba(0,0,0,0.06); border-radius:20px; font-size:0.8rem; color:var(--text-muted); margin-left:16px; margin-bottom:8px;">
+            <div id="chat-typing-indicator" aria-live="assertive" style="display:none; padding:6px 14px; align-self:flex-start; background:rgba(0,0,0,0.06); border-radius:20px; font-size:0.8rem; color:var(--text-muted); margin-left:12px; margin-bottom:6px;">
               👨‍🏫 Consultando artículos del RICE...
             </div>
             <!-- Input -->
-            <form id="chat-form" style="display:flex; border-top:1px solid var(--border-card); background:rgba(255,255,255,0.95); padding:10px 12px; gap:8px; flex-shrink:0;">
-              <input type="text" id="chat-input" class="form-control" placeholder="Escribe tu pregunta aquí..." aria-label="Escribe tu consulta sobre el reglamento" aria-required="true" style="flex:1; border-radius:var(--radius-sm); border:1px solid var(--border-card); font-size:0.88rem; padding:8px 12px; background:white;" required autocomplete="off">
-              <button type="submit" class="btn-primary" aria-label="Enviar pregunta al Orientador Virtual" style="margin-top:0; width:auto; padding:8px 16px; border-radius:var(--radius-sm);">Enviar</button>
+            <form id="chat-form" style="display:flex; align-items:flex-end; border-top:1px solid var(--border-card); background:rgba(255,255,255,0.98); padding:8px 10px; gap:8px; flex-shrink:0;">
+              <textarea id="chat-input" rows="1" class="form-control chat-textarea-auto" placeholder="Escribe tu pregunta aquí..." aria-label="Escribe tu consulta sobre el reglamento" aria-required="true" style="flex:1; border-radius:18px; border:1px solid var(--border-card); font-size:16px; padding:8px 14px; background:white; resize:none; max-height:100px; line-height:1.35; overflow-y:auto;" required autocomplete="off"></textarea>
+              <button type="submit" class="btn-primary" aria-label="Enviar pregunta al Orientador Virtual" style="margin-top:0; width:auto; padding:8px 16px; border-radius:50px;">Enviar</button>
             </form>
-          </div>
-          
-          <!-- Marca e Insignia Inferior para Espaciado de Scroll -->
-          <div class="chat-footer-brand" style="margin-top: 20px; margin-bottom: 90px; padding: 14px; text-align: center; display: flex; align-items: center; justify-content: center; gap: 8px; border-top: 1px dashed var(--border-card); width: 100%; max-width: 960px; margin-left: auto; margin-right: auto;">
-            <img src="assets/branding/Logo oficial de toda la plataforma y proyecto.png" alt="Logo MiRice" style="height: 28px; width: auto; object-fit: contain;">
-            <span style="font-size: 0.78rem; color: var(--text-muted); font-weight: 600;">MiRice 2026 • Orientación de Convivencia Educativa Liceo de Huara</span>
           </div>
         </div>
       `;
@@ -1114,31 +1163,30 @@ document.addEventListener('DOMContentLoaded', () => {
         </div>
 
         <div id="apo-asistente" class="role-view-section">
-          <div style="padding: 14px 16px 8px; flex-shrink:0;">
-            <h3 style="color: var(--primary); font-size: 1.2rem; font-weight: 600; margin-bottom: 4px;">👨‍🏫 Orientador de Convivencia — Apoderados</h3>
-            <p style="color: var(--text-muted); font-size: 0.82rem; margin-bottom: 6px; line-height:1.4;">
-              Consulte sus dudas sobre el RICE, protocolos, embarazo y derechos de su pupilo. Las respuestas citan el artículo o protocolo correspondiente.
-            </p>
+          <div class="chat-header-bar" style="padding: 10px 14px 6px; flex-shrink:0; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <div>
+              <h3 style="color: var(--primary); font-size: 1.05rem; font-weight: 600; margin: 0;">👨‍🏫 Orientador de Convivencia — Apoderados</h3>
+              <p class="chat-header-desc" style="color: var(--text-muted); font-size: 0.78rem; margin: 2px 0 0; line-height:1.4;">
+                Consulte y profundice dudas sobre el RICE y derechos de su pupilo con memoria de conversación activa.
+              </p>
+            </div>
+            <button type="button" class="btn-clear-chat-memory" data-chat-target="apo-chat-messages" style="background:#f1f5f9; border:1px solid #cbd5e1; border-radius:20px; padding:4px 10px; font-size:0.75rem; color:#047857; font-weight:700; cursor:pointer;" title="Reiniciar tema y memoria">
+              🔄 Nuevo tema
+            </button>
           </div>
           <div class="chat-wrapper">
-            <div id="apo-chat-messages" aria-live="polite" style="flex:1; min-height:0; padding:16px; overflow-y:auto; display:flex; flex-direction:column; gap:12px; font-size:0.85rem;">
-              <div class="chat-bubble bot-bubble" style="align-self:flex-start; background:var(--primary); color:white; padding:10px 14px; border-radius:var(--radius-md) var(--radius-md) var(--radius-md) 0; max-width:90%; line-height:1.5;">
-                Hola, <strong>${userData.nombre.split(' ')[0]}</strong>. Soy el Orientador de Convivencia del Liceo de Huara. Estoy aquí para orientarle sobre el reglamento, protocolos y los pasos a seguir ante cualquier situación que afecte a su pupilo/a. ¿En qué le puedo ayudar hoy?
+            <div id="apo-chat-messages" aria-live="polite" style="flex:1; min-height:0; padding:14px; overflow-y:auto; display:flex; flex-direction:column; gap:10px; font-size:0.86rem;">
+              <div class="chat-bubble bot-bubble" style="align-self:flex-start; background:var(--primary); color:white; padding:10px 14px; border-radius:var(--radius-md) var(--radius-md) var(--radius-md) 0; max-width:90%; line-height:1.45;">
+                Hola, <strong>${escaparHtmlChat(userData.nombre.split(' ')[0])}</strong>. Soy el Orientador de Convivencia del Liceo de Huara. Estoy aquí para orientarle sobre el reglamento, protocolos y los pasos a seguir ante cualquier situación que afecte a su pupilo/a. ¿En qué le puedo ayudar hoy?
               </div>
             </div>
-            <div id="apo-chat-typing" aria-live="assertive" style="display:none; padding:8px 14px; align-self:flex-start; background:rgba(0,0,0,0.06); border-radius:20px; font-size:0.8rem; color:var(--text-muted); margin-left:16px; margin-bottom:8px;">
+            <div id="apo-chat-typing" aria-live="assertive" style="display:none; padding:6px 14px; align-self:flex-start; background:rgba(0,0,0,0.06); border-radius:20px; font-size:0.8rem; color:var(--text-muted); margin-left:12px; margin-bottom:6px;">
               👨‍🏫 Consultando el RICE...
             </div>
-            <form id="apo-chat-form" style="display:flex; border-top:1px solid var(--border-card); background:rgba(255,255,255,0.95); padding:10px 12px; gap:8px; flex-shrink:0;">
-              <input type="text" id="apo-chat-input" class="form-control" placeholder="Escribe tu consulta como apoderado/a..." aria-label="Consulta del apoderado" style="flex:1; border-radius:var(--radius-sm); border:1px solid var(--border-card); font-size:0.88rem; padding:8px 12px; background:white;" required autocomplete="off">
-              <button type="submit" class="btn-primary" style="margin-top:0; width:auto; padding:8px 16px; border-radius:var(--radius-sm);">Enviar</button>
+            <form id="apo-chat-form" style="display:flex; align-items:flex-end; border-top:1px solid var(--border-card); background:rgba(255,255,255,0.98); padding:8px 10px; gap:8px; flex-shrink:0;">
+              <textarea id="apo-chat-input" rows="1" class="form-control chat-textarea-auto" placeholder="Escribe tu consulta como apoderado/a..." aria-label="Consulta del apoderado" style="flex:1; border-radius:18px; border:1px solid var(--border-card); font-size:16px; padding:8px 14px; background:white; resize:none; max-height:100px; line-height:1.35; overflow-y:auto;" required autocomplete="off"></textarea>
+              <button type="submit" class="btn-primary" style="margin-top:0; width:auto; padding:8px 16px; border-radius:50px;">Enviar</button>
             </form>
-          </div>
-
-          <!-- Marca e Insignia Inferior para Espaciado de Scroll -->
-          <div class="chat-footer-brand" style="margin-top: 20px; margin-bottom: 90px; padding: 14px; text-align: center; display: flex; align-items: center; justify-content: center; gap: 8px; border-top: 1px dashed var(--border-card); width: 100%; max-width: 960px; margin-left: auto; margin-right: auto;">
-            <img src="assets/branding/Logo oficial de toda la plataforma y proyecto.png" alt="Logo MiRice" style="height: 28px; width: auto; object-fit: contain;">
-            <span style="font-size: 0.78rem; color: var(--text-muted); font-weight: 600;">MiRice 2026 • Orientación de Convivencia Educativa Liceo de Huara</span>
           </div>
         </div>
       `;
@@ -1362,9 +1410,9 @@ document.addEventListener('DOMContentLoaded', () => {
                   <textarea id="inc-desc" class="form-control" rows="4" placeholder="Describa los hechos observados de forma objetiva..." required></textarea>
                 </div>
                 <div class="form-group">
-                  <label for="inc-files">Adjuntar Archivos / Evidencias (Peso total máximo: 10 MB)</label>
-                  <input type="file" id="inc-files" class="form-control" multiple style="padding:6px 12px;">
-                  <small id="inc-files-error" style="color:red; font-size:0.75rem; display:none; margin-top:4px;"></small>
+                  <div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; padding:10px 12px; font-size:0.78rem; color:#475569;">
+                    📎 <strong>Evidencias o archivos adjuntos:</strong> Por seguridad y privacidad, la bitácora web registra solo el relato y tipificación. Si cuentas con fotografías o documentos de respaldo, entrégalos directamente al Equipo de Convivencia Educativa indicando el folio.
+                  </div>
                 </div>
               </div>
             </div>
@@ -1438,39 +1486,65 @@ document.addEventListener('DOMContentLoaded', () => {
           </form>
         </div>
 
+        <div id="fun-mis-bitacoras" class="role-view-section">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+            <div>
+              <h3 style="color:var(--primary); margin:0;">📑 Mis Reportes en Bitácora</h3>
+              <p style="font-size:0.8rem; color:var(--text-muted); margin:4px 0 0;">Historial de incidentes registrados por ti en el servidor.</p>
+            </div>
+            <button type="button" id="btn-refresh-mis-bitacoras" class="btn-primary" style="width:auto; margin:0; padding:8px 16px; font-size:0.82rem;">🔄 Actualizar</button>
+          </div>
+          <div class="table-wrap" style="overflow-x:auto; background:white; border:1px solid var(--border-card); border-radius:var(--radius-md);">
+            <table style="width:100%; border-collapse:collapse; font-size:0.82rem; text-align:left;">
+              <thead>
+                <tr style="background:#f8fafc; border-bottom:2px solid var(--border-card); color:var(--primary);">
+                  <th style="padding:10px;">Folio / Fecha</th>
+                  <th style="padding:10px;">Lugar</th>
+                  <th style="padding:10px;">Involucrados</th>
+                  <th style="padding:10px;">Tipificación</th>
+                  <th style="padding:10px;">Derivación</th>
+                  <th style="padding:10px;">Estado</th>
+                </tr>
+              </thead>
+              <tbody id="tabla-mis-bitacoras-body"></tbody>
+            </table>
+          </div>
+        </div>
+
         <div id="fun-protocolos" class="role-view-section">
           ${obtenerProtocolExplorerHtml('fun')}
         </div>
 
         <div id="fun-asistente" class="role-view-section">
-          <div style="padding: 14px 16px 8px; flex-shrink:0;">
-            <h3 style="color: var(--primary); font-size: 1.2rem; font-weight: 600; margin-bottom: 4px;">👨‍🏫 Orientador de Convivencia — Funcionarios</h3>
-            <p style="color: var(--text-muted); font-size: 0.82rem; margin-bottom: 6px; line-height:1.4;">
-              Consulte protocols, conductos regulares, derivación de embarazo y obligaciones legales ante situaciones de convivencia educativa.
-            </p>
-            <div style="background: hsl(210, 30%, 96%); border-left: 4px solid var(--primary); border-radius: var(--radius-sm); padding: 8px 12px; font-size: 0.78rem; color: var(--text-main); line-height: 1.5; flex-shrink:0;">
-              ⚖️ <strong>Uso exclusivo docente:</strong> Las respuestas citan el conducto regular, obligaciones legales y los protocolos del RICE aplicables. No sustituye la asesoría jurídica formal.
+          <div class="chat-header-bar" style="padding: 10px 14px 6px; flex-shrink:0; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <div>
+              <h3 style="color: var(--primary); font-size: 1.05rem; font-weight: 600; margin: 0;">👨‍🏫 Orientador de Convivencia — Funcionarios</h3>
+              <p class="chat-header-desc" style="color: var(--text-muted); font-size: 0.78rem; margin: 2px 0 0; line-height:1.4;">
+                Consulte protocolos, conductos regulares y obligaciones legales con memoria continua de repreguntas.
+              </p>
+            </div>
+            <button type="button" class="btn-clear-chat-memory" data-chat-target="fun-chat-messages" style="background:#f1f5f9; border:1px solid #cbd5e1; border-radius:20px; padding:4px 10px; font-size:0.75rem; color:#047857; font-weight:700; cursor:pointer;" title="Reiniciar tema y memoria">
+              🔄 Nuevo tema
+            </button>
+          </div>
+          <div class="chat-docente-aviso" style="padding: 0 14px 6px; flex-shrink:0;">
+            <div style="background: hsl(210, 30%, 96%); border-left: 4px solid var(--primary); border-radius: var(--radius-sm); padding: 6px 10px; font-size: 0.75rem; color: var(--text-main); line-height: 1.4;">
+              ⚖️ <strong>Uso exclusivo docente:</strong> Cita conducto regular, obligaciones legales y protocolos RICE. No sustituye asesoría jurídica formal.
             </div>
           </div>
           <div class="chat-wrapper">
-            <div id="fun-chat-messages" aria-live="polite" style="flex:1; min-height:0; padding:16px; overflow-y:auto; display:flex; flex-direction:column; gap:12px; font-size:0.85rem;">
-              <div class="chat-bubble bot-bubble" style="align-self:flex-start; background:var(--primary); color:white; padding:10px 14px; border-radius:var(--radius-md) var(--radius-md) var(--radius-md) 0; max-width:90%; line-height:1.5;">
-                Buenos días, <strong>${userData.nombre.split(' ')[0]}</strong>. Soy el Orientador de Convivencia institucional. Puede consultarme sobre los protocolos de actuación, conducto regular, obligaciones legales, casos de embarazo/maternidad o cualquier duda relacionada con el RICE 2026. ¿En qué le puedo orientar?
+            <div id="fun-chat-messages" aria-live="polite" style="flex:1; min-height:0; padding:14px; overflow-y:auto; display:flex; flex-direction:column; gap:10px; font-size:0.86rem;">
+              <div class="chat-bubble bot-bubble" style="align-self:flex-start; background:var(--primary); color:white; padding:10px 14px; border-radius:var(--radius-md) var(--radius-md) var(--radius-md) 0; max-width:90%; line-height:1.45;">
+                Buenos días, <strong>${escaparHtmlChat(userData.nombre.split(' ')[0])}</strong>. Soy el Orientador de Convivencia institucional. Puede consultarme sobre los protocolos de actuación, conducto regular, obligaciones legales, casos de embarazo/maternidad o cualquier duda relacionada con el RICE 2026. ¿En qué le puedo orientar?
               </div>
             </div>
-            <div id="fun-chat-typing" aria-live="assertive" style="display:none; padding:8px 14px; align-self:flex-start; background:rgba(0,0,0,0.06); border-radius:20px; font-size:0.8rem; color:var(--text-muted); margin-left:16px; margin-bottom:8px;">
+            <div id="fun-chat-typing" aria-live="assertive" style="display:none; padding:6px 14px; align-self:flex-start; background:rgba(0,0,0,0.06); border-radius:20px; font-size:0.8rem; color:var(--text-muted); margin-left:12px; margin-bottom:6px;">
               👨‍🏫 Consultando los protocolos del RICE...
             </div>
-            <form id="fun-chat-form" style="display:flex; border-top:1px solid var(--border-card); background:rgba(255,255,255,0.95); padding:10px 12px; gap:8px; flex-shrink:0;">
-              <input type="text" id="fun-chat-input" class="form-control" placeholder="Consulta de protocolo o conducto regular..." aria-label="Consulta del funcionario" style="flex:1; border-radius:var(--radius-sm); border:1px solid var(--border-card); font-size:0.88rem; padding:8px 12px; background:white;" required autocomplete="off">
-              <button type="submit" class="btn-primary" aria-label="Enviar consulta del funcionario" style="margin-top:0; width:auto; padding:8px 16px; border-radius:var(--radius-sm);">Enviar</button>
+            <form id="fun-chat-form" style="display:flex; align-items:flex-end; border-top:1px solid var(--border-card); background:rgba(255,255,255,0.98); padding:8px 10px; gap:8px; flex-shrink:0;">
+              <textarea id="fun-chat-input" rows="1" class="form-control chat-textarea-auto" placeholder="Consulta de protocolo o conducto regular..." aria-label="Consulta del funcionario" style="flex:1; border-radius:18px; border:1px solid var(--border-card); font-size:16px; padding:8px 14px; background:white; resize:none; max-height:100px; line-height:1.35; overflow-y:auto;" required autocomplete="off"></textarea>
+              <button type="submit" class="btn-primary" aria-label="Enviar consulta del funcionario" style="margin-top:0; width:auto; padding:8px 16px; border-radius:50px;">Enviar</button>
             </form>
-          </div>
-
-          <!-- Marca e Insignia Inferior para Espaciado de Scroll -->
-          <div class="chat-footer-brand" style="margin-top: 20px; margin-bottom: 90px; padding: 14px; text-align: center; display: flex; align-items: center; justify-content: center; gap: 8px; border-top: 1px dashed var(--border-card); width: 100%; max-width: 960px; margin-left: auto; margin-right: auto;">
-            <img src="assets/branding/Logo oficial de toda la plataforma y proyecto.png" alt="Logo MiRice" style="height: 28px; width: auto; object-fit: contain;">
-            <span style="font-size: 0.78rem; color: var(--text-muted); font-weight: 600;">MiRice 2026 • Orientación de Convivencia Educativa Liceo de Huara</span>
           </div>
         </div>
       `;
@@ -1611,6 +1685,74 @@ document.addEventListener('DOMContentLoaded', () => {
       const chatMessages = dashboardContent.querySelector('#chat-messages');
       const typingIndicator = dashboardContent.querySelector('#chat-typing-indicator');
 
+      // Teclado móvil, textarea auto-expansible, "Nuevo tema" y botones de reporte
+      const esMovil = () => window.matchMedia && window.matchMedia('(max-width: 768px)').matches;
+      const desplazarAlInicioBurbuja = (container, bubble) => {
+        if (!container) return;
+        setTimeout(() => {
+          if (bubble && typeof bubble.scrollIntoView === 'function') {
+            bubble.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          } else {
+            container.scrollTop = container.scrollHeight;
+          }
+        }, 60);
+      };
+
+      if (window.visualViewport && !window._miriceViewportBound) {
+        window._miriceViewportBound = true;
+        const actualizarAltoViewport = () => {
+          const vv = window.visualViewport;
+          if (!vv) return;
+          document.documentElement.style.setProperty('--app-height', vv.height + 'px');
+          const tecladoAbierto = esMovil() && (window.innerHeight - vv.height > 140);
+          if (dashboardLayout) dashboardLayout.classList.toggle('keyboard-open', tecladoAbierto);
+        };
+        window.visualViewport.addEventListener('resize', actualizarAltoViewport);
+      }
+
+      dashboardContent.querySelectorAll('.chat-textarea-auto').forEach(ta => {
+        ta.addEventListener('input', () => {
+          ta.style.height = 'auto';
+          ta.style.height = Math.min(ta.scrollHeight, 100) + 'px';
+        });
+        ta.addEventListener('keydown', (ev) => {
+          if (ev.key === 'Enter' && !ev.shiftKey) {
+            ev.preventDefault();
+            const f = ta.closest('form');
+            if (f) f.requestSubmit ? f.requestSubmit() : f.dispatchEvent(new Event('submit', { cancelable: true }));
+          }
+        });
+        ta.addEventListener('focus', () => {
+          if (esMovil() && dashboardLayout) dashboardLayout.classList.add('keyboard-open');
+        });
+        ta.addEventListener('blur', () => {
+          if (dashboardLayout) dashboardLayout.classList.remove('keyboard-open');
+        });
+      });
+
+      dashboardContent.querySelectorAll('.btn-clear-chat-memory').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (window.RICE_Bot && window.RICE_Bot.limpiarMemoria) window.RICE_Bot.limpiarMemoria();
+          const targetId = btn.getAttribute('data-chat-target');
+          const box = targetId ? dashboardContent.querySelector('#' + targetId) : null;
+          if (box) {
+            const firstBubble = box.querySelector('.bot-bubble');
+            box.innerHTML = '';
+            if (firstBubble) box.appendChild(firstBubble);
+          }
+        });
+      });
+
+      if (!dashboardContent._miriceReporteDelegado) {
+        dashboardContent._miriceReporteDelegado = true;
+        dashboardContent.addEventListener('click', (ev) => {
+          const btnRep = ev.target.closest('.btn-ir-reporte');
+          if (btnRep && typeof window.irAReporteConfidencial === 'function') {
+            window.irAReporteConfidencial(btnRep.getAttribute('data-asunto') || '');
+          }
+        });
+      }
+
       if (chatForm && chatInput && chatMessages && typingIndicator) {
         chatForm.addEventListener('submit', async (e) => {
           e.preventDefault();
@@ -1618,27 +1760,32 @@ document.addEventListener('DOMContentLoaded', () => {
           if (!query) return;
 
           chatInput.value = '';
+          chatInput.style.height = 'auto';
+          if (esMovil()) chatInput.blur();
 
           // 1. Burbuja Usuario
           agregarBurbuja(query, 'user');
-
-          // El nuevo bot.js maneja inteligentemente todos los casos sensibles (acoso, drogas, armas, etc.)
-          // con empatía y contexto — no se necesita interceptor previo
 
           // 2. Indicador Carga
           typingIndicator.style.display = 'block';
           chatMessages.scrollTop = chatMessages.scrollHeight;
 
-          // 3. Consultar Gemini API RAG
-          const respuesta = await RICE_Bot.preguntar(query, false, 'estudiante', userData);
-
-          // 4. Ocultar Carga
-          typingIndicator.style.display = 'none';
+          let respuesta = null;
+          try {
+            respuesta = await RICE_Bot.preguntar(query, false, 'estudiante', userData);
+          } catch (err) {
+            respuesta = { exito: false, mensaje: 'No se pudo procesar tu consulta en este momento. Intenta nuevamente.' };
+          } finally {
+            typingIndicator.style.display = 'none';
+          }
 
           // 5. Burbuja Bot
-          if (respuesta.exito) {
+          let nuevaBurbuja = null;
+          if (respuesta && respuesta.exito) {
             if (respuesta.esDuplicado) {
               agregarBurbuja(respuesta.mensaje, 'bot');
+              const burbujasDup = chatMessages.querySelectorAll('.bot-bubble');
+              nuevaBurbuja = burbujasDup[burbujasDup.length - 1] || null;
               
               // Renderizar botones de opción para duplicados
               const btnContainer = document.createElement('div');
@@ -1719,14 +1866,14 @@ document.addEventListener('DOMContentLoaded', () => {
               }
             } else {
               agregarBurbuja(respuesta.mensaje, 'bot');
+              const burbujasEst = chatMessages.querySelectorAll('.bot-bubble');
+              nuevaBurbuja = burbujasEst[burbujasEst.length - 1] || null;
             }
           } else {
-            agregarBurbuja(respuesta.mensaje, 'error');
+            agregarBurbuja((respuesta && respuesta.mensaje) || 'Error al consultar.', 'error');
           }
 
-          setTimeout(() => {
-            chatMessages.scrollTop = chatMessages.scrollHeight;
-          }, 50);
+          desplazarAlInicioBurbuja(chatMessages, nuevaBurbuja);
         });
       }
 
@@ -2157,6 +2304,7 @@ document.addEventListener('DOMContentLoaded', () => {
         tbody.innerHTML = `<tr><td colspan="6" style="padding:16px; text-align:center; color:var(--text-muted);">Cargando…</td></tr>`;
 
         let misCasos = [];
+        let errorCargaBitacora = false;
         try {
           const resp = await fetch('/api/incidentes', {
             headers: { Authorization: 'Bearer ' + (window.miriceSesionToken || '') }
@@ -2164,9 +2312,17 @@ document.addEventListener('DOMContentLoaded', () => {
           const data = await resp.json().catch(() => null);
           if (resp.ok && data && data.estado === 'ok') {
             misCasos = data.incidentes || [];
+          } else {
+            errorCargaBitacora = true;
           }
         } catch (e) {
           console.error('Error al cargar mis bitácoras desde el servidor:', e);
+          errorCargaBitacora = true;
+        }
+
+        if (errorCargaBitacora) {
+          tbody.innerHTML = `<tr><td colspan="6" style="padding:16px; text-align:center; color:#b91c1c;">No se pudieron cargar tus reportes desde el servidor. Intenta actualizar en unos segundos.</td></tr>`;
+          return;
         }
 
         if (misCasos.length === 0) {
@@ -2175,19 +2331,19 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         tbody.innerHTML = misCasos.map((c, i) => {
-          const fechaCaso = c.fecha_incidente || 'Reciente';
-          const lugarCaso = c.lugar || 'Liceo de Huara';
+          const fechaCaso = escaparHtmlChat(c.fecha_incidente || 'Reciente');
+          const lugarCaso = escaparHtmlChat(c.lugar || 'Liceo de Huara');
           const involucradosStr = c.involucrados && c.involucrados.length > 0
-            ? c.involucrados.map(inv => `<strong>${inv.nombre}</strong>`).join(', ')
-            : (c.roles_situacion || 'Registrado');
-          const tipifStr = (c.tipificacion && c.tipificacion.length) ? c.tipificacion.join(', ') : 'Incidente RICE';
-          const derivStr = (c.derivacion_unidades && c.derivacion_unidades.length) ? c.derivacion_unidades.join(', ') : 'Registrado en Consola Admin';
+            ? c.involucrados.map(inv => `<strong>${escaparHtmlChat(inv.nombre)}</strong>`).join(', ')
+            : escaparHtmlChat(c.roles_situacion || 'Registrado');
+          const tipifStr = escaparHtmlChat((c.tipificacion && c.tipificacion.length) ? c.tipificacion.join(', ') : 'Incidente RICE');
+          const derivStr = escaparHtmlChat((c.derivacion_unidades && c.derivacion_unidades.length) ? c.derivacion_unidades.join(', ') : 'Registrado en Consola Admin');
 
           const bgClass = i % 2 === 0 ? 'white' : 'rgba(0,0,0,0.02)';
           return `
             <tr style="background:${bgClass}; border-bottom:1px solid var(--border-card);">
               <td style="padding:10px;">
-                <strong style="color:var(--primary); font-size:0.78rem;">${c.folio}</strong><br>
+                <strong style="color:var(--primary); font-size:0.78rem;">${escaparHtmlChat(c.folio)}</strong><br>
                 <span style="color:var(--text-muted); font-size:0.72rem;">📅 ${fechaCaso}</span>
               </td>
               <td style="padding:10px;">📍 ${lugarCaso}</td>
@@ -2208,72 +2364,58 @@ document.addEventListener('DOMContentLoaded', () => {
       renderizarMisBitacoras();
     }
 
+    function vincularChatSecundario(formId, inputId, messagesId, typingId, rolChat) {
+      const formEl     = dashboardContent.querySelector('#' + formId);
+      const inputEl    = dashboardContent.querySelector('#' + inputId);
+      const messagesEl = dashboardContent.querySelector('#' + messagesId);
+      const typingEl   = dashboardContent.querySelector('#' + typingId);
+      if (!formEl || !inputEl || !messagesEl || !typingEl) return;
+
+      formEl.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const query = inputEl.value.trim();
+        if (!query) return;
+        inputEl.value = '';
+        inputEl.style.height = 'auto';
+        if (window.matchMedia && window.matchMedia('(max-width: 768px)').matches) inputEl.blur();
+
+        agregarBurbujaEn(query, 'user', messagesEl);
+        typingEl.style.display = 'block';
+        messagesEl.scrollTop = messagesEl.scrollHeight;
+
+        let respuesta = null;
+        try {
+          respuesta = await RICE_Bot.preguntar(query, false, rolChat, userData);
+        } catch (err) {
+          respuesta = { exito: false, mensaje: 'No se pudo procesar la consulta en este momento.' };
+        } finally {
+          typingEl.style.display = 'none';
+        }
+
+        if (respuesta && respuesta.exito) {
+          const botBubble = agregarBurbujaEn(respuesta.mensaje, 'bot', messagesEl);
+          setTimeout(() => {
+            if (botBubble && typeof botBubble.scrollIntoView === 'function') {
+              botBubble.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            } else {
+              messagesEl.scrollTop = messagesEl.scrollHeight;
+            }
+          }, 60);
+        } else {
+          agregarBurbujaEn((respuesta && respuesta.mensaje) || 'Error al consultar.', 'error', messagesEl);
+          messagesEl.scrollTop = messagesEl.scrollHeight;
+        }
+      });
+    }
+
     // E. Chatbot Apoderado
-
     if (role === 'apoderado') {
-      const apoForm     = dashboardContent.querySelector('#apo-chat-form');
-      const apoInput    = dashboardContent.querySelector('#apo-chat-input');
-      const apoMessages = dashboardContent.querySelector('#apo-chat-messages');
-      const apoTyping   = dashboardContent.querySelector('#apo-chat-typing');
-
-      if (apoForm && apoInput && apoMessages && apoTyping) {
-        apoForm.addEventListener('submit', async (e) => {
-          e.preventDefault();
-          const query = apoInput.value.trim();
-          if (!query) return;
-          apoInput.value = '';
-
-          agregarBurbujaEn(query, 'user', apoMessages);
-
-          // El nuevo bot.js maneja inteligentemente todos los casos sensibles con empatía y contexto
-
-          apoTyping.style.display = 'block';
-          apoMessages.scrollTop = apoMessages.scrollHeight;
-
-          const respuesta = await RICE_Bot.preguntar(query, false, 'apoderado', userData);
-          apoTyping.style.display = 'none';
-
-          if (respuesta.exito) {
-            const texto = respuesta.mensaje.replace(/\n/g, '<br>');
-            agregarBurbujaEn(texto, 'bot', apoMessages);
-          } else {
-            agregarBurbujaEn(respuesta.mensaje, 'error', apoMessages);
-          }
-          setTimeout(() => { apoMessages.scrollTop = apoMessages.scrollHeight; }, 50);
-        });
-      }
+      vincularChatSecundario('apo-chat-form', 'apo-chat-input', 'apo-chat-messages', 'apo-chat-typing', 'apoderado');
     }
 
     // F. Chatbot Funcionario
     if (role === 'funcionario') {
-      const funForm     = dashboardContent.querySelector('#fun-chat-form');
-      const funInput    = dashboardContent.querySelector('#fun-chat-input');
-      const funMessages = dashboardContent.querySelector('#fun-chat-messages');
-      const funTyping   = dashboardContent.querySelector('#fun-chat-typing');
-
-      if (funForm && funInput && funMessages && funTyping) {
-        funForm.addEventListener('submit', async (e) => {
-          e.preventDefault();
-          const query = funInput.value.trim();
-          if (!query) return;
-          funInput.value = '';
-
-          agregarBurbujaEn(query, 'user', funMessages);
-          funTyping.style.display = 'block';
-          funMessages.scrollTop = funMessages.scrollHeight;
-
-          const respuesta = await RICE_Bot.preguntar(query, false, 'funcionario', userData);
-          funTyping.style.display = 'none';
-
-          if (respuesta.exito) {
-            const texto = respuesta.mensaje.replace(/\n/g, '<br>');
-            agregarBurbujaEn(texto, 'bot', funMessages);
-          } else {
-            agregarBurbujaEn(respuesta.mensaje, 'error', funMessages);
-          }
-          setTimeout(() => { funMessages.scrollTop = funMessages.scrollHeight; }, 50);
-        });
-      }
+      vincularChatSecundario('fun-chat-form', 'fun-chat-input', 'fun-chat-messages', 'fun-chat-typing', 'funcionario');
     }
   }
 
@@ -2306,26 +2448,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // 6. Cerrar Sesión y Volver al Selector
   const logoutBtn = document.getElementById('btn-logout');
   if (logoutBtn) {
-    logoutBtn.addEventListener('click', () => {
-      dashboardLayout.classList.remove('active');
-      // Ocultar el modal LIRMI si estuviera visible
-      if (lirmiModal) {
-        lirmiModal.classList.remove('visible');
-        lirmiModal.classList.add('hidden');
-      }
-      setTimeout(() => {
-        dashboardLayout.style.display = 'none';
-        currentLoggedUser = null;
-        
-        // Limpiar historial de preguntas del bot al cerrar sesión
-        if (typeof RICE_Bot !== 'undefined') RICE_Bot.historialPreguntas = [];
-        
-        roleSelectionScreen.style.display = 'flex';
-        setTimeout(() => {
-          roleSelectionScreen.classList.add('active');
-        }, 50);
-      }, 300);
-    });
+    logoutBtn.addEventListener('click', cerrarSesionCompleta);
   }
 });
 

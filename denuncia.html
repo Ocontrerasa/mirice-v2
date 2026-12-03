@@ -490,22 +490,30 @@
       // nunca para decidir quién es la persona (eso ahora depende de la
       // sesión, ver más abajo).
       const params = new URLSearchParams(window.location.search);
-      const asuntoAmable = params.get('asunto_sugerido');       // Lo que ve el estudiante
+      const asuntoAmable = params.get('asunto_sugerido') || params.get('asunto');
       const protocoloInterno = params.get('protocolo_interno'); // Solo para clasificar
       const descPrevia = params.get('desc');
 
-      // 1b. Sesión: mismo par de llaves que usará app.js al conectar el
-      // login (S3). Mientras esa sesión no exista, sessionStorage está
-      // vacío y el reporte viaja sin identificar — que es correcto: el
-      // RUT nunca fue algo que este formulario pudiera verificar.
-      const token = sessionStorage.getItem('mirice_token');
+      // 1b. Sesión: lee desde sessionStorage o respaldo desde localStorage.mirice_active_session
+      let token = null;
       let persona = null;
+      try { token = sessionStorage.getItem('mirice_token'); } catch (e) {}
       try { persona = JSON.parse(sessionStorage.getItem('mirice_persona') || 'null'); } catch (e) { persona = null; }
+      if (!token || !persona) {
+        try {
+          const sesionGuardada = JSON.parse(localStorage.getItem('mirice_active_session') || 'null');
+          if (sesionGuardada && sesionGuardada.userData) {
+            persona = Object.assign({ rol: sesionGuardada.role || 'estudiante' }, sesionGuardada.userData);
+            if (!token && sesionGuardada.token) token = sesionGuardada.token;
+          }
+        } catch (e) {}
+      }
+      const rolActivo = (persona && persona.rol) ? persona.rol : 'estudiante';
 
       const identifyGroup = document.getElementById('identify-group');
       if (token && persona) {
         document.getElementById('stud-name').textContent = persona.nombre || 'Sesión activa';
-        document.getElementById('stud-rut').textContent = persona.curso || persona.rol || '';
+        document.getElementById('stud-rut').textContent = persona.curso || persona.cargo || persona.rol || '';
         identifyGroup.style.display = 'block';
       } else {
         document.getElementById('stud-name').textContent = 'Sin identificar';
@@ -617,7 +625,7 @@
           const resp = await fetch('/api/reporte', {
             method: 'POST',
             headers,
-            body: JSON.stringify({ categoria, relato, identificarse, contacto, rol: 'estudiante' }),
+            body: JSON.stringify({ categoria, relato, identificarse, contacto, rol: rolActivo }),
           });
 
           const datos = await resp.json().catch(() => null);

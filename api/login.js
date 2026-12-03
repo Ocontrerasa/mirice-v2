@@ -72,7 +72,7 @@ module.exports = async function handler(req, res) {
 
   const ip = ipDe(req);
   // Por IP: frena escaneo masivo de RUT. Ver también el límite por cuenta más abajo.
-  if (excedeLimite('login:ip:' + ip, 20, 10 * 60 * 1000)) {
+  if (excedeLimite('login:ip:' + ip, 120, 10 * 60 * 1000)) {
     return res.status(429).json({
       error: 'demasiados_intentos',
       texto: 'Demasiados intentos desde este dispositivo. Espera unos minutos.',

@@ -1,60 +1,43 @@
-# RESUMEN HISTORIAL DE CHATS, CONTEXTO DE TRABAJO Y SISTEMA DE AGENTES - 01_MIRICE
+# RESUMEN HISTORIAL, ARQUITECTURA Y BASE DE AGENTES — MIRICE 2026
 
-## 1. Contexto del Equipo de Trabajo (Sistema Antigravity)
-El desarrollo de 01_MiRice se ha coordinado mediante un sistema de 13 agentes especializados:
+## 1. Equipo Oficial de Agentes Especializados (16 Agentes)
 
-1. **[Agente Vanguardia]:** Director de Arte & UI Creativo (Paleta de colores, glassmorphism, micro-animaciones).
-2. **[Agente Empatía]:** Arquitecto UX & Psicología (Flujos por roles: Estudiante, Apoderado, Docente, Parvularia).
-3. **[Agente Código]:** Desarrollador Frontend (JavaScript ES6+, PWA, componentes reutilizables).
-4. **[Agente Motor]:** Performance & PWA (Service Workers, carga sub-segundo, minificación).
-5. **[Agente Palabras]:** UX Writer (Redacción clara, empática y preventiva de artículos y reglamentos).
-6. **[Agente Guardián]:** QA & Calidad (Cross-browser, cero errores de consola, resguardo de datos).
-7. **[Agente Leyes]:** Especialista en Legislación Educacional (Circular 482, Ley 21.430, Ley 20.536).
-8. **[Agente Academia]:** Doctor en Educación (Prácticas restaurativas y clima escolar).
-9. **[Agente Innovación]:** Aprendizaje socioemocional (SEL) y herramientas digitales 2026.
-10. **[Agente Editorial]:** Maquetación y estructura de documentos oficiales.
-11. **[Agente Datos]:** Analítica de convivencia escolar y encuestas.
-12. **[Agente Parvularia]:** Orientaciones de educación parvularia e interés superior del niño/a.
-13. **[Agente Crianza]:** Parentalidad positiva y acuerdos escuela-familia.
+La plataforma **MiRice** (Liceo de Huara • SLEP Tamarugal) cuenta con una base de **16 agentes especializados** definidos en Antigravity para auditoría, mantenimiento y mejora continua:
+
+### A. Los 13 Agentes Originales de Producto, Normativa y Pedagogía
+1. **`agente-vanguardia` (Director de Arte & UI Creativo):** Paleta institucional, jerarquía visual, tarjetas, micro-animaciones y consistencia estética (`src/css/styles.css`, HTML).
+2. **`agente-empatia` (Arquitecto UX & Psicología):** Flujos por perfil (Estudiante, Apoderado, Funcionario, Directivo), reducción de fricción y claridad de navegación.
+3. **`agente-codigo` (Desarrollador Frontend ES6+):** Calidad de JavaScript, manejo de errores, estado de sesión, listeners y sincronización DOM (`src/js/`).
+4. **`agente-motor` (Performance & PWA):** Service Worker (`sw.js`), `manifest.json`, caché offline, `vercel.json` (`cleanUrls`, headers) y tiempos de carga.
+5. **`agente-palabras` (UX Writer):** Redacción clara, empática y preventiva; mensajes de error comprensibles y uso estricto del término *Convivencia Educativa*.
+6. **`agente-guardian` (QA & Calidad):** Pruebas de flujos críticos de punta a punta (login, cambio de clave, denuncia, bitácora, encuesta, panel admin) y cero errores de consola.
+7. **`agente-leyes` (Legislación Educacional Chilena):** Coherencia normativa con Circular 781, Circular 482, Ley N° 21.430, Ley N° 20.536 y Ley TEA (`rice_db.js`, protocolos).
+8. **`agente-academia` (Doctor en Educación):** Prácticas restaurativas, clima escolar, enfoque formativo y pertinencia pedagógica.
+9. **`agente-innovacion` (SEL & Bienestar Digital):** Aprendizaje socioemocional, autorregulación digital (`digital_wellness.js`), notificaciones diarias (`daily_notifications.js`) y `frases_db.js`.
+10. **`agente-editorial` (Maquetación y Documentos Oficiales):** Actas imprimibles (`admin.js`), certificados (`certificate_generator.js`) y estructura documental del liceo.
+11. **`agente-datos` (Analítica y Encuestas):** Encuesta anónima de clima (`climate_survey.js`, `api/encuesta.js`, `api/encuesta-admin.js`), exportación e indicadores directivos.
+12. **`agente-parvularia` (Educación Parvularia):** Orientaciones para primera infancia y sus familias (`parvularia_module.js`, interés superior del niño/a).
+13. **`agente-crianza` (Parentalidad Positiva):** Flujos, orientaciones y comunicación escuela–familia para el perfil Apoderado.
+
+### B. Los 3 Nuevos Agentes Técnicos y de Auditoría (Arquitectura Vercel + Supabase)
+14. **`agente-seguridad` (Seguridad Aplicada):** Auditoría de tokens HMAC (`api/_comun.js`), CSP y headers en `vercel.json`, prevención XSS, rate limiting y resguardo de RUT/denuncias.
+15. **`agente-backend` (Backend Serverless & Datos):** Endpoints `api/*.js`, integración REST con Supabase (`esquema.sql`), crons/rewrites de Vercel, Push Web (`api/push-suscribir.js`) y manejo de errores HTTP.
+16. **`agente-accesibilidad` (Accesibilidad & Responsive):** Estándares WCAG, atributos ARIA, navegación por teclado, contraste y experiencia en móviles pequeños (`src/css/mirice-responsive.css`).
 
 ---
 
 ## 2. Resumen del Historial de Desarrollo e Hitos
-* **Fase 1 (Arquitectura Inicial):** Creación del portal principal `index.html` con filtrado dinámico por perfiles de usuario.
-* **Fase 2 (Base de Datos RICE):** Estructuración de `rice_db.js` con el texto completo del Reglamento Interno del Liceo de Huara, clasificando normas por derechos, deberes, faltas leves/graves/muy graves y protocolos de actuación.
-* **Fase 3 (Módulos de Valor Agregado):** Incorporación de encuestas de clima (`climate_survey.js`), bienestar digital (`digital_wellness.js`), módulo parvulario (`parvularia_module.js`), y asistente de consultas (`bot.js`).
-* **Fase 4 (Canal de Reportes & Admin):** Implementación de `denuncia.html` y el panel de control administrativo `admin.html`.
-* **Fase 5 (PWA & Instalación Móvil):** Creación de `manifest.json` y `sw.js` para permitir la instalación de MiRice en teléfonos Android e iOS.
+* **Fase 1 (Arquitectura Inicial):** Portal principal `index.html` con filtrado dinámico por perfiles de usuario.
+* **Fase 2 (Base de Datos RICE):** Estructuración de `src/js/rice_db.js` con el Reglamento Interno del Liceo de Huara (derechos, deberes, faltas y protocolos).
+* **Fase 3 (Módulos de Valor Agregado):** Encuestas de clima (`climate_survey.js`), bienestar digital (`digital_wellness.js`), módulo parvulario (`parvularia_module.js`) y asistente RICE (`bot.js` + `search_engine.js`).
+* **Fase 4 (Canal de Reportes, Backend & Admin):** Implementación de `denuncia.html`, consola directiva `admin.html` / `admin.js`, y capa serverless en `api/` conectada a Supabase (`esquema.sql`) con autenticación por RUT y tokens HMAC.
+* **Fase 5 (PWA & Instalación Móvil):** `manifest.json` y `sw.js` para instalación en Android e iOS y notificaciones push.
 
 ---
 
-## 3. Puntos de Dolor y Errores Detectados a Depurar
-Al momento de traspasar el código a ChatGPT Pro, se requiere atención prioritaria en los siguientes aspectos:
-
-1. **Desincronización de Javascripts:** Algunos scripts incluidos en `index.html` pueden intentar acceder al DOM antes de que la vista del rol seleccionado esté completamente renderizada.
-2. **Buscador en Vivo (`search_engine.js`):** Asegurar que al escribir términos (ej. "bullying", "celular", "atrasos") la búsqueda devuelva los artículos correspondientes sin bloquear la interfaz.
-3. **Persistencia de Datos Local (`localStorage`):** Garantizar que las denuncias de prueba, respuestas a encuestas de clima y certificados firmados se guarden de manera robusta sin lanzar excepciones de tipo `undefined`.
-4. **Navegación Móvil y Botón de Instalación PWA:** Verificar que el evento `beforeinstallprompt` funcione fluidamente y que el diseño sea 100% responsivo en pantallas pequeñas.
-5. **Carpeta Oficial Objetivo:** Concentrar el 100% del trabajo únicamente en la carpeta física `01_MiRice`.
-
----
-
-## 4. Estructura de la Carpeta Oficial a Procesar
-La carpeta oficial del proyecto es:
-`Antigravity 2026/01_MiRice/`
-
-Archivos clave a incluir en la sesión de ChatGPT Pro:
-- `index.html`
-- `denuncia.html`
-- `admin.html`
-- `sw.js`
-- `manifest.json`
-- `src/css/styles.css`
-- `src/js/app.js`
-- `src/js/rice_db.js`
-- `src/js/search_engine.js`
-- `src/js/bot.js`
-- `src/js/admin.js`
-- `src/js/climate_survey.js`
-- `src/js/digital_wellness.js`
-- `src/js/parvularia_module.js`
+## 3. Estructura Actual del Proyecto (Despliegue en Vercel)
+* **Frontend:** `index.html`, `admin.html`, `denuncia.html`, `terminos.html`, `politicas.html`
+* **Estilos y PWA:** `src/css/styles.css`, `src/css/mirice-responsive.css`, `manifest.json`, `sw.js`, `vercel.json`
+* **Lógica Cliente:** `src/js/*.js` y `src/data/*.js`
+* **Backend Serverless (`/api`):** `_comun.js`, `login.js`, `clave.js`, `chat.js`, `casos.js`, `incidentes.js`, `reporte.js`, `encuesta.js`, `encuesta-admin.js`, `enviar-encuesta-semanal.js`, `buscar-personas.js`, `personas-crear.js`, `push-suscribir.js`
+* **Base de Datos:** `esquema.sql` (Supabase)

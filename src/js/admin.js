@@ -68,7 +68,7 @@ document.addEventListener('DOMContentLoaded', () => {
       e.preventDefault();
       if (loginError) loginError.style.display = 'none';
 
-      const rutLimpio = emailInput.value.trim().replace(/[^0-9kK]/g, '').toUpperCase();
+      const rutLimpio = emailInput.value.trim().replace(/[^0-9a-zA-Z]/g, '').toUpperCase();
       const password = passwordInput.value.trim();
       const submitBtn = loginForm.querySelector('button[type="submit"]');
 
@@ -176,7 +176,12 @@ document.addEventListener('DOMContentLoaded', () => {
           return;
         }
         window.miriceSesionToken = data.token;
-        try { sessionStorage.setItem('mirice_token', data.token); } catch (e) {}
+        try {
+          sessionStorage.setItem('mirice_token', data.token);
+          localStorage.setItem('mirice_active_session', JSON.stringify({
+            role: 'funcionario', panelAdmin: true, token: data.token, loginTime: Date.now()
+          }));
+        } catch (e) {}
         document.body.removeChild(overlay);
         ingresarAlDashboardAdmin();
       } catch (e) {
@@ -203,7 +208,12 @@ document.addEventListener('DOMContentLoaded', () => {
           return;
         }
         window.miriceSesionToken = data.token;
-        try { sessionStorage.setItem('mirice_token', data.token); } catch (e) {}
+        try {
+          sessionStorage.setItem('mirice_token', data.token);
+          localStorage.setItem('mirice_active_session', JSON.stringify({
+            role: 'funcionario', panelAdmin: true, token: data.token, loginTime: Date.now()
+          }));
+        } catch (e) {}
         document.body.removeChild(overlay);
         ingresarAlDashboardAdmin();
       } catch (e) {
@@ -211,6 +221,32 @@ document.addEventListener('DOMContentLoaded', () => {
         errBox.style.display = 'block';
       }
     });
+  }
+
+  function cerrarSesionAdmin(mensajeAviso) {
+    try {
+      sessionStorage.removeItem('mirice_token');
+      localStorage.removeItem('mirice_active_session');
+    } catch (e) {}
+    window.miriceSesionToken = null;
+    if (!dashboardLayout || !loginScreen) return;
+    dashboardLayout.classList.remove('active');
+    setTimeout(() => {
+      dashboardLayout.style.display = 'none';
+      if (loginForm) loginForm.reset();
+      if (loginError) {
+        if (mensajeAviso) {
+          loginError.textContent = mensajeAviso;
+          loginError.style.display = 'block';
+        } else {
+          loginError.style.display = 'none';
+        }
+      }
+      loginScreen.style.display = 'flex';
+      setTimeout(() => {
+        loginScreen.style.opacity = '1';
+      }, 50);
+    }, 400);
   }
 
   function ingresarAlDashboardAdmin() {
@@ -264,6 +300,15 @@ document.addEventListener('DOMContentLoaded', () => {
         fetch('/api/encuesta-admin', { headers: { Authorization: 'Bearer ' + (window.miriceSesionToken || '') } }),
       ]);
 
+      if (respCasos.status === 401 || respIncidentes.status === 401 || respEncuesta.status === 401) {
+        cerrarSesionAdmin('Tu sesión expiró (vigencia máxima de 8 horas). Por favor, vuelve a ingresar.');
+        return;
+      }
+      if (respCasos.status === 403 || respIncidentes.status === 403 || respEncuesta.status === 403) {
+        abrirModalCambioClaveAdmin();
+        return;
+      }
+
       const dataCasos = await respCasos.json().catch(() => null);
       if (respCasos.ok && dataCasos && dataCasos.estado === 'ok') {
         casos = dataCasos.casos || [];
@@ -295,12 +340,12 @@ document.addEventListener('DOMContentLoaded', () => {
         const etiqueta = caso.motivo_urgencia === 'abuso' ? '🚨 Crítico · Abuso' : '🚨 Crítico · Riesgo vital';
         return `<span style="background:#fee2e2; color:#b91c1c; padding:3px 8px; border-radius:50px; font-size:0.75rem; font-weight:700; animation: pulse 1.5s infinite;">${etiqueta}</span>`;
       }
-      return `<span style="background:#e0f2fe; color:#0369a1; padding:3px 8px; border-radius:4px; font-size:0.75rem; text-transform:capitalize;">${caso.categoria || 'otro'}</span>`;
+      return `<span style="background:#e0f2fe; color:#0369a1; padding:3px 8px; border-radius:4px; font-size:0.75rem; text-transform:capitalize;">${escaparHtml(caso.categoria || 'otro')}</span>`;
     }
 
     function selectEstado(caso) {
       const estados = ['recibido', 'en_proceso', 'cerrado'];
-      return `<select class="select-estado-caso" data-folio="${caso.folio}" style="font-size:0.78rem; padding:4px 8px; border-radius:6px; border:1px solid var(--border-card);">
+      return `<select class="select-estado-caso" data-folio="${escaparHtml(caso.folio)}" data-estado-actual="${escaparHtml(caso.estado || 'recibido')}" style="font-size:0.78rem; padding:4px 8px; border-radius:6px; border:1px solid var(--border-card);">
         ${estados.map(e => `<option value="${e}" ${e === caso.estado ? 'selected' : ''}>${e.replace('_',' ')}</option>`).join('')}
       </select>`;
     }
@@ -347,7 +392,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     const encuestaHtml = errorEncuesta
-      ? `<div style="padding:16px; background:#fef2f2; color:#b91c1c; border-radius:10px; font-size:0.85rem;">No se pudo cargar la encuesta: ${errorEncuesta}.</div>`
+      ? `<div style="padding:16px; background:#fef2f2; color:#b91c1c; border-radius:10px; font-size:0.85rem;">No se pudo cargar la encuesta: ${escaparHtml(errorEncuesta)}.</div>`
       : Object.keys(NOMBRES_PERFIL).map(perfil => `
           <div style="margin-bottom:18px;">
             <h5 style="font-size:0.92rem; font-weight:800; color:var(--text-main); margin-bottom:8px;">${NOMBRES_PERFIL[perfil]}</h5>
@@ -357,7 +402,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const casosHtml = errorCarga
       ? `<div style="padding:16px; background:#fef2f2; color:#b91c1c; border-radius:10px; font-size:0.85rem;">
-           No se pudieron cargar los casos: ${errorCarga}. Revisa que las variables de entorno de Supabase estén configuradas en Vercel.
+           No se pudieron cargar los casos: ${escaparHtml(errorCarga)}.
          </div>`
       : casos.length === 0
         ? `<div style="padding:16px; color:var(--text-muted); font-size:0.85rem;">Todavía no hay reportes registrados.</div>`
@@ -378,8 +423,8 @@ document.addEventListener('DOMContentLoaded', () => {
             <tbody>
               ${casos.map(caso => `
                 <tr style="border-bottom: 1px solid var(--border-card); background: rgba(255,255,255,0.2);">
-                  <td style="padding: 12px 16px; color: var(--text-main); font-weight: 500;">${formatearFecha(caso.creado_en)}</td>
-                  <td style="padding: 12px 16px; font-family:monospace; font-size:0.8rem;">${caso.folio}</td>
+                  <td style="padding: 12px 16px; color: var(--text-main); font-weight: 500;">${escaparHtml(formatearFecha(caso.creado_en))}</td>
+                  <td style="padding: 12px 16px; font-family:monospace; font-size:0.8rem;">${escaparHtml(caso.folio)}</td>
                   <td style="padding: 12px 16px;">
                     <strong style="text-transform:capitalize;">${escaparHtml(caso.rol_autor || 'estudiante')}</strong><br>
                     <small style="color: var(--text-muted);">${escaparHtml(caso.curso_autor || 'Sin identificar')}${caso.contacto ? ' · ' + escaparHtml(caso.contacto) : ''}</small>
@@ -388,7 +433,7 @@ document.addEventListener('DOMContentLoaded', () => {
                   <td style="padding: 12px 16px; max-width:280px;"><span title="${escaparHtml(caso.relato || '')}">${escaparHtml((caso.relato || '').slice(0, 90))}${(caso.relato || '').length > 90 ? '…' : ''}</span></td>
                   <td style="padding: 12px 16px;">${selectEstado(caso)}</td>
                   <td style="padding: 12px 16px; text-align: center;">
-                    <button class="btn-generate-acta btn-primary" data-folio="${caso.folio}" style="margin:0; padding:6px 12px; font-size:0.78rem; width:auto; background:var(--accent); border-color:var(--accent);">Generar Acta 🖨️</button>
+                    <button class="btn-generate-acta btn-primary" data-folio="${escaparHtml(caso.folio)}" style="margin:0; padding:6px 12px; font-size:0.78rem; width:auto; background:var(--accent); border-color:var(--accent);">Generar Acta 🖨️</button>
                   </td>
                 </tr>
               `).join('')}
@@ -399,7 +444,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const incidentesHtml = errorIncidentes
       ? `<div style="padding:16px; background:#fef2f2; color:#b91c1c; border-radius:10px; font-size:0.85rem;">
-           No se pudieron cargar los incidentes: ${errorIncidentes}.
+           No se pudieron cargar los incidentes: ${escaparHtml(errorIncidentes)}.
          </div>`
       : incidentes.length === 0
         ? `<div style="padding:16px; color:var(--text-muted); font-size:0.85rem;">Todavía no hay incidentes registrados por funcionarios.</div>`
@@ -420,8 +465,8 @@ document.addEventListener('DOMContentLoaded', () => {
             <tbody>
               ${incidentes.map(inc => `
                 <tr style="border-bottom: 1px solid var(--border-card); background: rgba(255,255,255,0.2);">
-                  <td style="padding: 12px 16px; color: var(--text-main); font-weight: 500;">${inc.fecha_incidente || ''} ${inc.hora_incidente || ''}</td>
-                  <td style="padding: 12px 16px; font-family:monospace; font-size:0.8rem;">${inc.folio}</td>
+                  <td style="padding: 12px 16px; color: var(--text-main); font-weight: 500;">${escaparHtml(inc.fecha_incidente || '')} ${escaparHtml(inc.hora_incidente || '')}</td>
+                  <td style="padding: 12px 16px; font-family:monospace; font-size:0.8rem;">${escaparHtml(inc.folio)}</td>
                   <td style="padding: 12px 16px;">
                     ${(inc.involucrados && inc.involucrados.length) ? inc.involucrados.map(p => `<strong>${escaparHtml(p.nombre)}</strong> <small style="color:var(--text-muted);">(${escaparHtml(p.detalle || p.tipo || '')})</small>`).join('<br>') : '<span style="color:var(--text-muted);">Sin involucrados registrados</span>'}
                   </td>
@@ -432,7 +477,7 @@ document.addEventListener('DOMContentLoaded', () => {
                   <td style="padding: 12px 16px;">${badgeGravedad(inc.gravedad)}</td>
                   <td style="padding: 12px 16px;">${badgeAlertaIncidente(inc)}</td>
                   <td style="padding: 12px 16px; text-align: center;">
-                    <button class="btn-generate-acta-incidente" data-folio="${inc.folio}" style="margin:0; padding:6px 12px; font-size:0.78rem; width:auto; background:var(--accent); border-color:var(--accent); color:white; border:none; border-radius:6px; cursor:pointer;">Generar Acta 🖨️</button>
+                    <button class="btn-generate-acta-incidente" data-folio="${escaparHtml(inc.folio)}" style="margin:0; padding:6px 12px; font-size:0.78rem; width:auto; background:var(--accent); border-color:var(--accent); color:white; border:none; border-radius:6px; cursor:pointer;">Generar Acta 🖨️</button>
                   </td>
                 </tr>
               `).join('')}
@@ -755,6 +800,7 @@ document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('.select-estado-caso').forEach(sel => {
       sel.addEventListener('change', async () => {
         const folio = sel.getAttribute('data-folio');
+        const estadoAnterior = sel.getAttribute('data-estado-actual') || 'recibido';
         const nuevoEstado = sel.value;
         sel.disabled = true;
         try {
@@ -767,9 +813,13 @@ document.addEventListener('DOMContentLoaded', () => {
             body: JSON.stringify({ folio, estado: nuevoEstado })
           });
           if (!resp.ok) {
+            sel.value = estadoAnterior;
             alert('No se pudo actualizar el estado del caso ' + folio + '.');
+          } else {
+            sel.setAttribute('data-estado-actual', nuevoEstado);
           }
         } catch (e) {
+          sel.value = estadoAnterior;
           alert('No se pudo conectar con el servidor.');
         } finally {
           sel.disabled = false;
@@ -1390,24 +1440,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // 7. Cerrar Sesión Directiva
   if (logoutBtn) {
-    logoutBtn.addEventListener('click', () => {
-      try {
-        sessionStorage.removeItem('mirice_token');
-        localStorage.removeItem('mirice_active_session');
-      } catch (e) {}
-      window.miriceSesionToken = null;
-      dashboardLayout.classList.remove('active');
-      setTimeout(() => {
-        dashboardLayout.style.display = 'none';
-        
-        loginForm.reset();
-        loginError.style.display = 'none';
-        
-        loginScreen.style.display = 'flex';
-        setTimeout(() => {
-          loginScreen.style.opacity = '1';
-        }, 50);
-      }, 400);
-    });
+    logoutBtn.addEventListener('click', () => cerrarSesionAdmin());
   }
 });

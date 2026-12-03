@@ -54,7 +54,8 @@ module.exports = async function handler(req, res) {
 
   // Escapar %, , ( y ) — todos rompen o alteran la sintaxis del filtro
   // or=(...) de PostgREST si se dejan pasar tal cual.
-  const seguro = q.replace(/[%,()]/g, '');
+  const seguro = q.replace(/[%,()*]/g, '').trim();
+  if (seguro.length < 2) return res.status(400).json({ error: 'consulta_corta' });
 
   try {
     const filas = await db(

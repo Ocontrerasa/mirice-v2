@@ -3,7 +3,7 @@
   "short_name": "MiRice",
   "description": "Plataforma Oficial de Convivencia Educativa y RICE 2026 del Liceo de Huara.",
   "id": "mirice-huara-pwa",
-  "start_url": "./index.html",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "background_color": "#0f172a",
