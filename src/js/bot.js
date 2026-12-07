@@ -26,27 +26,29 @@ const RICE_Bot = {
 		} catch(e) {
 			textoLimpio = String(respuestaHtmlOTxt || '').replace(/<[^>]*>/g, ' ').trim();
 		}
-		textoLimpio = textoLimpio.replace(/\s+/g, ' ').slice(0, 750);
+		textoLimpio = textoLimpio.replace(/\s+/g, ' ').slice(0, 1000);
 
+		if (tema && tema !== 'GENERAL') {
+			this._ultimoTema = tema;
+		}
+
+		// Memoria estrictamente en RAM: solo vive mientras dura el chat activo
 		this._memoriaConversacion.push({
-			usuario: String(pregunta || '').trim().slice(0, 500),
+			usuario: String(pregunta || '').trim().slice(0, 600),
 			bot: textoLimpio,
 			tema: tema || this._ultimoTema || 'GENERAL',
 			ts: Date.now()
 		});
 
-		// Mantener los últimos 5 turnos para continuidad contextual
-		if (this._memoriaConversacion.length > 5) {
+		// Mantener los últimos 10 turnos del chat actual
+		if (this._memoriaConversacion.length > 10) {
 			this._memoriaConversacion.shift();
 		}
 	},
 
 	obtenerHistorialParaEnvio: function() {
 		if (!this._memoriaConversacion || !Array.isArray(this._memoriaConversacion)) return [];
-		const ahora = Date.now();
-		// Expira memoria si pasaron más de 30 minutos sin interacción
-		const turnosActivos = this._memoriaConversacion.filter(m => (ahora - m.ts) < 30 * 60 * 1000);
-		return turnosActivos.slice(-4).map(m => ({
+		return this._memoriaConversacion.slice(-10).map(m => ({
 			usuario: m.usuario,
 			bot: m.bot
 		}));
@@ -413,16 +415,18 @@ Estás en un espacio seguro. El <strong>Equipo de Convivencia Educativa</strong>
 		}
 		await new Promise(resolve => setTimeout(resolve, 900));
 
-		// MEMORIA CONVERSACIONAL Y CONTINUIDAD DEL HILO
+		// MEMORIA CONVERSACIONAL (solo durante el chat activo en RAM)
+		const hayMemoriaActiva = Array.isArray(this._memoriaConversacion) && this._memoriaConversacion.length > 0;
 		let queryBusqueda = pregunta;
 		const esSeguimientoOComplemento =
-			/^(y\b|pero\b|entonces\b|ademas\b|en ese caso|si es asi|y si\b|que pasa si|quien\b|donde\b|cuando\b|como se|a la tercera|a la segunda|y me\b|me pueden\b|que consecuencia|cual es el plazo|cuanto tiempo)/i.test(pregunta.trim()) ||
-			(pregunta.trim().length < 32 && this._memoriaConversacion && this._memoriaConversacion.length > 0);
+			hayMemoriaActiva && (
+				/^(y\b|pero\b|entonces\b|ademas\b|en ese caso|si es asi|y si\b|que pasa si|quien\b|donde\b|cuando\b|como se|a la tercera|a la segunda|y me\b|me pueden\b|que consecuencia|cual es el plazo|cuanto tiempo|si\b|no\b|ok\b|claro\b|entiendo\b|gracias\b)/i.test(pregunta.trim()) ||
+				pregunta.trim().length < 48
+			);
 
-		if (esSeguimientoOComplemento && this._memoriaConversacion && this._memoriaConversacion.length > 0) {
+		if (esSeguimientoOComplemento) {
 			const ultimo = this._memoriaConversacion[this._memoriaConversacion.length - 1];
-			// Expandir búsqueda semántica RAG con el tema anterior para recuperar los artículos normativos relevantes
-			queryBusqueda = pregunta + ' ' + (this._ultimoTema || ultimo.tema || '') + ' ' + ultimo.usuario.slice(0, 50);
+			queryBusqueda = pregunta + ' ' + (this._ultimoTema || ultimo.tema || '') + ' ' + ultimo.usuario.slice(0, 80);
 		}
 
 		let resultadosLocales = [];
@@ -434,13 +438,14 @@ Estás en un espacio seguro. El <strong>Equipo de Convivencia Educativa</strong>
 		} catch(e) {}
 
 		const analisis = this.comprenderMensaje(pregunta, rol);
+		// Si es continuación de un tema en curso y no se detectó tema nuevo, heredar el tema activo
+		if (hayMemoriaActiva && analisis.tema === 'GENERAL' && this._ultimoTema) {
+			analisis.tema = this._ultimoTema;
+			analisis.esContinuacion = true;
+		}
 
 		if (analisis.tema !== 'CRISIS_VITAL') {
 			try {
-				// El system prompt ya NO se arma aquí: vive en api/chat.js, en el
-				// servidor, donde el cliente no puede reemplazarlo (27-ago-2026).
-				// Se envía la pregunta, el contexto RICE, el nombre cosmético,
-				// el token de sesión y el historial de turnos recientes para memoria continua.
 				const contextoRICE = resultadosLocales.map(art => `${art.seccion} - ${art.titulo}: ${art.contenido}`).join('\n');
 				const historialMemoria = this.obtenerHistorialParaEnvio();
 
@@ -462,14 +467,20 @@ Estás en un espacio seguro. El <strong>Equipo de Convivencia Educativa</strong>
 					if (dataGemini.candidates && dataGemini.candidates[0] && dataGemini.candidates[0].content) {
 						const rawText = dataGemini.candidates[0].content.parts[0].text;
 						const btnAction = this.botonInvitacion(pregunta, analisis);
-						// La salida del modelo se escapa antes de insertarse con innerHTML:
-						// nunca debe poder inyectar etiquetas HTML en la conversación.
+						// Escapar HTML y formatear párrafos y listas de forma limpia y legible
 						const textoSeguro = rawText.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-						let formattedText = textoSeguro.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>').replace(/\*(.*?)\*/g, '<em>$1</em>').replace(/\n\n+/g, '<br><br>').replace(/\n/g, '<br>');
-						const respuestaGeminiHtml = `🤗 ${formattedText}${btnAction}`;
+						let formattedText = textoSeguro
+							.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+							.replace(/\*(.*?)\*/g, '<em>$1</em>')
+							.replace(/^\s*[-•]\s+(.+)$/gm, '<div class="bot-list-item"><span class="bot-bullet-dot">•</span><span>$1</span></div>')
+							.replace(/^\s*(\d+)\.\s+(.+)$/gm, '<div class="bot-list-item"><span class="bot-step-num">$1.</span><span>$2</span></div>')
+							.replace(/\n\n+/g, '<br><br>')
+							.replace(/\n/g, '<br>')
+							.replace(/<\/div><br>/g, '</div>');
+						const respuestaGeminiHtml = `${formattedText}${btnAction}`;
 						if (typeof window.guardarEnHistorialChat === 'function') window.guardarEnHistorialChat(pregunta, respuestaGeminiHtml);
 
-						// Guardar en la memoria continua de la conversación activa
+						// Guardar en la memoria temporal del chat activo
 						this.guardarEnMemoria(pregunta, rawText, analisis.tema);
 
 						return { exito: true, mensaje: respuestaGeminiHtml, articulosCados: resultadosLocales };
@@ -481,7 +492,11 @@ Estás en un espacio seguro. El <strong>Equipo de Convivencia Educativa</strong>
 		}
 
 		try {
-			const respuesta = this.generarRespuesta(pregunta, analisis, resultadosLocales, nombre);
+			let respuesta = this.generarRespuesta(pregunta, analisis, resultadosLocales, nombre);
+			// En turnos de seguimiento del motor local, evitar saludar repetidamente desde cero
+			if (hayMemoriaActiva && analisis.tema !== 'CRISIS_VITAL') {
+				respuesta = respuesta.replace(/^(?:👨‍👩‍👧‍👦|👋|🤗)\s*<strong>Hola,\s*[^<]+<\/strong>\s*/i, 'Siguiendo con lo que comentábamos: ');
+			}
 			if (typeof window.guardarEnHistorialChat === 'function') window.guardarEnHistorialChat(pregunta, respuesta);
 			this.guardarEnMemoria(pregunta, respuesta, analisis.tema);
 			return { exito: true, mensaje: respuesta, articulosCados: resultadosLocales };

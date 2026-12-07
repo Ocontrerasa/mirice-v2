@@ -62,10 +62,13 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // Cierre de Sesión Completo (Limpia sesión activa)
+  // Cierre de Sesión Completo (Limpia sesión activa y memoria temporal del chat)
   function cerrarSesionCompleta() {
     localStorage.removeItem('mirice_active_session');
     localStorage.removeItem('mirice_chat_history');
+    if (window.RICE_Bot && typeof window.RICE_Bot.limpiarMemoria === 'function') {
+      window.RICE_Bot.limpiarMemoria();
+    }
     try { sessionStorage.removeItem('mirice_token'); } catch (e) {}
     window.miriceSesionToken = null;
     if (headerDropdownMenu) headerDropdownMenu.style.display = 'none';
@@ -244,20 +247,35 @@ document.addEventListener('DOMContentLoaded', () => {
     return "Protocolo de Maltrato, Acoso Escolar o Vulneración de Derechos (RICE 2026)";
   }
 
+  function obtenerHoraChat() {
+    try {
+      return new Date().toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' });
+    } catch (e) {
+      return '';
+    }
+  }
+
   function agregarBurbujaEn(texto, tipo, container) {
     if (!container) return null;
     const bubble = document.createElement('div');
     bubble.className = `chat-bubble ${tipo}-bubble`;
+    const hora = obtenerHoraChat();
 
     if (tipo === 'user') {
+      const quickChips = container.querySelector('.chat-quick-chips');
+      if (quickChips) quickChips.style.display = 'none';
       bubble.style.alignSelf = 'flex-end';
+      bubble.innerHTML = `${formatMarkdownToHtml(texto, true)}<span class="chat-bubble-time-user">${hora}</span>`;
     } else if (tipo === 'bot') {
       bubble.style.alignSelf = 'flex-start';
+      bubble.innerHTML = `<div class="chat-bubble-meta"><span>👨‍🏫 Orientador RICE · Liceo de Huara</span><span class="chat-bubble-time">${hora}</span></div>${formatMarkdownToHtml(texto, false)}`;
     } else if (tipo === 'error') {
       bubble.style.alignSelf = 'center';
+      bubble.innerHTML = formatMarkdownToHtml(texto, false);
+    } else {
+      bubble.innerHTML = formatMarkdownToHtml(texto, false);
     }
 
-    bubble.innerHTML = formatMarkdownToHtml(texto, tipo === 'user');
     container.appendChild(bubble);
     return bubble;
   }
@@ -265,12 +283,12 @@ document.addEventListener('DOMContentLoaded', () => {
   function agregarChipsEn(articulosCados, container) {
     if (!container || !articulosCados || articulosCados.length === 0) return;
     const chipContainer = document.createElement('div');
-    chipContainer.style.cssText = 'display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;';
+    chipContainer.style.cssText = 'display:flex; gap:6px; flex-wrap:wrap; margin-top:10px; padding-top:8px; border-top:1px dashed #cbd5e1;';
     
     articulosCados.forEach(art => {
       const chip = document.createElement('span');
-      chip.textContent = `📍 ${art.titulo ? art.titulo.split(':')[0] : 'Artículo RICE'}`;
-      chip.style.cssText = 'font-size:0.72rem; background:rgba(255,255,255,0.2); border:1px solid rgba(255,255,255,0.3); padding:4px 8px; border-radius:50px; color:white; cursor:pointer;';
+      chip.className = 'bot-ref-chip';
+      chip.textContent = `📖 ${art.titulo ? art.titulo.split(':')[0] : 'Artículo RICE'}`;
       chip.title = art.contenido || '';
       
       chip.addEventListener('click', () => {
@@ -979,10 +997,17 @@ document.addEventListener('DOMContentLoaded', () => {
           </div>
           <div class="chat-wrapper">
             <!-- Historial de Conversación -->
-            <div id="chat-messages" aria-live="polite" style="flex:1; min-height:0; padding:14px; overflow-y:auto; display:flex; flex-direction:column; gap:10px; font-size:0.86rem;">
+            <div id="chat-messages" aria-live="polite" style="flex:1; min-height:0; padding:14px; overflow-y:auto; display:flex; flex-direction:column; gap:12px;">
               <!-- Mensaje de bienvenida -->
-              <div class="chat-bubble bot-bubble" style="align-self:flex-start; background:var(--primary); color:white; padding:10px 14px; border-radius:var(--radius-md) var(--radius-md) var(--radius-md) 0; max-width:90%; line-height:1.45;">
-                ¡Hola, ${escaparHtmlChat(userData.nombre.split(' ')[0])}! Soy tu Orientador del RICE. ¿Tienes alguna duda sobre atrasos, inasistencias, faltas, Ley de Autismo, embarazo o protocolos del Liceo de Huara? Pregúntame e investigaré de inmediato.
+              <div class="chat-bubble bot-bubble" style="align-self:flex-start; max-width:90%;">
+                <div class="chat-bubble-meta"><span>👨‍🏫 Orientador RICE · Liceo de Huara</span></div>
+                ¡Hola, <strong>${escaparHtmlChat(userData.nombre.split(' ')[0])}</strong>! Soy tu Orientador del RICE. Puedes preguntarme y seguir conversando sobre el mismo tema con total tranquilidad. ¿En qué te ayudo hoy?
+              </div>
+              <div class="chat-quick-chips" data-target-input="chat-input" data-target-form="chat-form">
+                <button type="button" class="chat-quick-chip" data-q="Me están molestando en el curso, ¿qué puedo hacer?">🛡️ Me molestan en el curso</button>
+                <button type="button" class="chat-quick-chip" data-q="¿Cuáles son las normas sobre el uso del celular en clases?">📱 Uso del celular</button>
+                <button type="button" class="chat-quick-chip" data-q="¿Cuáles son mis derechos como estudiante según el RICE?">📘 Mis derechos RICE</button>
+                <button type="button" class="chat-quick-chip" data-q="¿Qué pasa si llego atrasado o falto a clases?">⏰ Atrasos e inasistencias</button>
               </div>
             </div>
             <!-- Indicador de Carga -->
@@ -994,6 +1019,7 @@ document.addEventListener('DOMContentLoaded', () => {
               <textarea id="chat-input" rows="1" class="form-control chat-textarea-auto" placeholder="Escribe tu pregunta aquí..." aria-label="Escribe tu consulta sobre el reglamento" aria-required="true" style="flex:1; border-radius:18px; border:1px solid var(--border-card); font-size:16px; padding:8px 14px; background:white; resize:none; max-height:100px; line-height:1.35; overflow-y:auto;" required autocomplete="off"></textarea>
               <button type="submit" class="btn-primary" aria-label="Enviar pregunta al Orientador Virtual" style="margin-top:0; width:auto; padding:8px 16px; border-radius:50px;">Enviar</button>
             </form>
+            <div class="chat-privacy-note">🔒 Conversación privada y confidencial · La memoria solo dura mientras estés en este chat</div>
           </div>
         </div>
       `;
@@ -1186,9 +1212,16 @@ document.addEventListener('DOMContentLoaded', () => {
             </button>
           </div>
           <div class="chat-wrapper">
-            <div id="apo-chat-messages" aria-live="polite" style="flex:1; min-height:0; padding:14px; overflow-y:auto; display:flex; flex-direction:column; gap:10px; font-size:0.86rem;">
-              <div class="chat-bubble bot-bubble" style="align-self:flex-start; background:var(--primary); color:white; padding:10px 14px; border-radius:var(--radius-md) var(--radius-md) var(--radius-md) 0; max-width:90%; line-height:1.45;">
-                Hola, <strong>${escaparHtmlChat(userData.nombre.split(' ')[0])}</strong>. Soy el Orientador de Convivencia del Liceo de Huara. Estoy aquí para orientarle sobre el reglamento, protocolos y los pasos a seguir ante cualquier situación que afecte a su pupilo/a. ¿En qué le puedo ayudar hoy?
+            <div id="apo-chat-messages" aria-live="polite" style="flex:1; min-height:0; padding:14px; overflow-y:auto; display:flex; flex-direction:column; gap:12px;">
+              <div class="chat-bubble bot-bubble" style="align-self:flex-start; max-width:90%;">
+                <div class="chat-bubble-meta"><span>👨‍🏫 Orientador RICE · Apoderados</span></div>
+                Hola, <strong>${escaparHtmlChat(userData.nombre.split(' ')[0])}</strong>. Estoy aquí para orientarle con claridad sobre el reglamento, los protocolos y los pasos a seguir ante cualquier situación de su pupilo/a. Puede hacer repreguntas sobre el mismo tema sin problema. ¿En qué le puedo ayudar hoy?
+              </div>
+              <div class="chat-quick-chips" data-target-input="apo-chat-input" data-target-form="apo-chat-form">
+                <button type="button" class="chat-quick-chip" data-q="¿Cómo debo justificar una inasistencia o atraso de mi pupilo?">📅 Justificar inasistencia o atraso</button>
+                <button type="button" class="chat-quick-chip" data-q="Mi hijo/a está sufriendo maltrato o acoso escolar, ¿qué pasos sigue el liceo?">🛡️ Maltrato o acoso escolar</button>
+                <button type="button" class="chat-quick-chip" data-q="¿Cómo puedo apelar una medida disciplinaria y cuál es el plazo?">⚖️ Cómo apelar una medida</button>
+                <button type="button" class="chat-quick-chip" data-q="¿Cuál es el conducto regular para conversar un problema en el liceo?">🤝 Conducto regular</button>
               </div>
             </div>
             <div id="apo-chat-typing" aria-live="assertive" style="display:none; padding:6px 14px; align-self:flex-start; background:rgba(0,0,0,0.06); border-radius:20px; font-size:0.8rem; color:var(--text-muted); margin-left:12px; margin-bottom:6px;">
@@ -1198,6 +1231,7 @@ document.addEventListener('DOMContentLoaded', () => {
               <textarea id="apo-chat-input" rows="1" class="form-control chat-textarea-auto" placeholder="Escribe tu consulta como apoderado/a..." aria-label="Consulta del apoderado" style="flex:1; border-radius:18px; border:1px solid var(--border-card); font-size:16px; padding:8px 14px; background:white; resize:none; max-height:100px; line-height:1.35; overflow-y:auto;" required autocomplete="off"></textarea>
               <button type="submit" class="btn-primary" style="margin-top:0; width:auto; padding:8px 16px; border-radius:50px;">Enviar</button>
             </form>
+            <div class="chat-privacy-note">🔒 Conversación privada y confidencial · La memoria solo dura mientras estés en este chat</div>
           </div>
         </div>
       `;
@@ -1544,9 +1578,15 @@ document.addEventListener('DOMContentLoaded', () => {
             </div>
           </div>
           <div class="chat-wrapper">
-            <div id="fun-chat-messages" aria-live="polite" style="flex:1; min-height:0; padding:14px; overflow-y:auto; display:flex; flex-direction:column; gap:10px; font-size:0.86rem;">
-              <div class="chat-bubble bot-bubble" style="align-self:flex-start; background:var(--primary); color:white; padding:10px 14px; border-radius:var(--radius-md) var(--radius-md) var(--radius-md) 0; max-width:90%; line-height:1.45;">
-                Buenos días, <strong>${escaparHtmlChat(userData.nombre.split(' ')[0])}</strong>. Soy el Orientador de Convivencia institucional. Puede consultarme sobre los protocolos de actuación, conducto regular, obligaciones legales, casos de embarazo/maternidad o cualquier duda relacionada con el RICE 2026. ¿En qué le puedo orientar?
+            <div id="fun-chat-messages" aria-live="polite" style="flex:1; min-height:0; padding:14px; overflow-y:auto; display:flex; flex-direction:column; gap:12px;">
+              <div class="chat-bubble bot-bubble" style="align-self:flex-start; max-width:90%;">
+                <div class="chat-bubble-meta"><span>👨‍🏫 Orientador RICE · Funcionarios</span></div>
+                Hola, <strong>${escaparHtmlChat(userData.nombre.split(' ')[0])}</strong>. Puede consultarme sobre protocolos de actuación, conducto regular, obligaciones legales o cualquier duda del RICE 2026, y repreguntar dentro de este mismo chat. ¿En qué le puedo orientar?
+              </div>
+              <div class="chat-quick-chips" data-target-input="fun-chat-input" data-target-form="fun-chat-form">
+                <button type="button" class="chat-quick-chip" data-q="¿Cuál es el protocolo de actuación ante una pelea o agresión entre estudiantes?">📋 Protocolo ante agresión</button>
+                <button type="button" class="chat-quick-chip" data-q="¿Cuándo aplica el deber de denuncia de 24 horas para funcionarios?">⚖️ Deber de denuncia (24 hrs)</button>
+                <button type="button" class="chat-quick-chip" data-q="¿Cómo actuar ante una desregulación emocional (Ley TEA 21.545)?">🧩 Desregulación emocional (TEA)</button>
               </div>
             </div>
             <div id="fun-chat-typing" aria-live="assertive" style="display:none; padding:6px 14px; align-self:flex-start; background:rgba(0,0,0,0.06); border-radius:20px; font-size:0.8rem; color:var(--text-muted); margin-left:12px; margin-bottom:6px;">
@@ -1556,6 +1596,7 @@ document.addEventListener('DOMContentLoaded', () => {
               <textarea id="fun-chat-input" rows="1" class="form-control chat-textarea-auto" placeholder="Consulta de protocolo o conducto regular..." aria-label="Consulta del funcionario" style="flex:1; border-radius:18px; border:1px solid var(--border-card); font-size:16px; padding:8px 14px; background:white; resize:none; max-height:100px; line-height:1.35; overflow-y:auto;" required autocomplete="off"></textarea>
               <button type="submit" class="btn-primary" aria-label="Enviar consulta del funcionario" style="margin-top:0; width:auto; padding:8px 16px; border-radius:50px;">Enviar</button>
             </form>
+            <div class="chat-privacy-note">🔒 Conversación privada y confidencial · La memoria solo dura mientras estés en este chat</div>
           </div>
         </div>
       `;
@@ -1712,6 +1753,29 @@ document.addEventListener('DOMContentLoaded', () => {
       });
     });
 
+    // Asegurar memoria limpia al iniciar sesión en un rol
+    if (window.RICE_Bot && typeof window.RICE_Bot.limpiarMemoria === 'function') {
+      window.RICE_Bot.limpiarMemoria();
+    }
+
+    // Chips de preguntas rápidas: al tocar uno, se envía automáticamente y se ocultan
+    dashboardContent.querySelectorAll('.chat-quick-chips').forEach(chipsBox => {
+      const inputId = chipsBox.getAttribute('data-target-input');
+      const formId = chipsBox.getAttribute('data-target-form');
+      chipsBox.querySelectorAll('.chat-quick-chip').forEach(chip => {
+        chip.addEventListener('click', () => {
+          const preguntaRapida = chip.getAttribute('data-q') || chip.textContent.trim();
+          const inputEl = inputId ? dashboardContent.querySelector('#' + inputId) : null;
+          const formEl = formId ? dashboardContent.querySelector('#' + formId) : null;
+          if (inputEl && formEl) {
+            inputEl.value = preguntaRapida;
+            chipsBox.style.display = 'none';
+            formEl.requestSubmit ? formEl.requestSubmit() : formEl.dispatchEvent(new Event('submit', { cancelable: true }));
+          }
+        });
+      });
+    });
+
     dashboardContent.querySelectorAll('.btn-clear-chat-memory').forEach(btn => {
       btn.addEventListener('click', () => {
         if (window.RICE_Bot && window.RICE_Bot.limpiarMemoria) window.RICE_Bot.limpiarMemoria();
@@ -1719,8 +1783,13 @@ document.addEventListener('DOMContentLoaded', () => {
         const box = targetId ? dashboardContent.querySelector('#' + targetId) : null;
         if (box) {
           const firstBubble = box.querySelector('.bot-bubble');
+          const quickChips = box.querySelector('.chat-quick-chips');
           box.innerHTML = '';
           if (firstBubble) box.appendChild(firstBubble);
+          if (quickChips) {
+            quickChips.style.display = 'flex';
+            box.appendChild(quickChips);
+          }
         }
       });
     });
@@ -1893,21 +1962,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
       function renderizarChips(articulosCados) {
         const chipContainer = document.createElement('div');
-        chipContainer.style.display = 'flex';
-        chipContainer.style.gap = '8px';
-        chipContainer.style.flexWrap = 'wrap';
-        chipContainer.style.marginTop = '8px';
+        chipContainer.style.cssText = 'display:flex; gap:6px; flex-wrap:wrap; margin-top:10px; padding-top:8px; border-top:1px dashed #cbd5e1;';
         
         articulosCados.forEach(art => {
           const chip = document.createElement('span');
-          chip.textContent = `📍 ${art.titulo.split(':')[0]}`;
-          chip.style.fontSize = '0.72rem';
-          chip.style.background = 'rgba(255,255,255,0.2)';
-          chip.style.border = '1px solid rgba(255,255,255,0.3)';
-          chip.style.padding = '4px 8px';
-          chip.style.borderRadius = '50px';
-          chip.style.color = 'white';
-          chip.style.cursor = 'pointer';
+          chip.className = 'bot-ref-chip';
+          chip.textContent = `📖 ${art.titulo.split(':')[0]}`;
           chip.title = art.contenido;
           
           chip.addEventListener('click', () => {
@@ -1924,20 +1984,7 @@ document.addEventListener('DOMContentLoaded', () => {
       }
 
       function agregarBurbuja(texto, tipo) {
-        const bubble = document.createElement('div');
-        bubble.className = `chat-bubble ${tipo}-bubble`;
-        
-        // Alinear burbujas dentro del contenedor flex
-        if (tipo === 'user') {
-          bubble.style.alignSelf = 'flex-end';
-        } else if (tipo === 'bot') {
-          bubble.style.alignSelf = 'flex-start';
-        } else if (tipo === 'error') {
-          bubble.style.alignSelf = 'center';
-        }
-
-        bubble.innerHTML = formatMarkdownToHtml(texto, tipo === 'user');
-        chatMessages.appendChild(bubble);
+        agregarBurbujaEn(texto, tipo, chatMessages);
       }
     }
 

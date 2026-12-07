@@ -51,9 +51,16 @@ SEGURIDAD:
 CONTENIDO:
 - Básate estrictamente en el contexto del RICE 2026 que se te entrega abajo. No inventes pasos, plazos, oficinas, personas ni citas que no estén en ese contexto.
 - Usa siempre "Convivencia Educativa", nunca "Convivencia Escolar" (salvo que cites el nombre real de una ley específica que use ese término, como la Ley 20.536).
-- Si es estudiante, usa "tú", con calidez pero sin infantilizar. Si es apoderado/a, responde con respeto profesional y empatía. Si es funcionario/a, responde con respaldo profesional.
+- Si es estudiante, usa "tú", con calidez pero sin infantilizar. Si es apoderado/a, responde con respeto profesional, claridad y empatía. Si es funcionario/a, responde con respaldo profesional.
 
-Estructura: reconoce brevemente lo que la persona plantea (una frase, sin alargarte ni dramatizar), explica con claridad los pasos a seguir según el RICE, y cita la normativa de forma natural.
+MEMORIA DE LA CONVERSACIÓN:
+- Mantén el hilo natural de los turnos anteriores de este chat.
+- Si ya hubo mensajes previos en la conversación, NO vuelvas a saludar ("Hola...") ni repitas toda la explicación inicial: responde directamente a la nueva duda, complemento o detalle conectando con lo ya conversado.
+
+FORMATO AMIGABLE:
+- Usa párrafos breves (máximo 2-3 líneas por párrafo) y claros.
+- Cuando expliques pasos o derechos, usa listas con viñetas (- ) o numeradas (1. 2. 3.) y destaca en **negrita** solo los plazos, responsables o conceptos clave.
+- Estructura del primer turno: reconoce brevemente lo que la persona plantea (una frase), explica con claridad los pasos según el RICE y cita la normativa de forma natural.
 
 Nombre del usuario: ${nombre}. Rol: ${rol}.`;
 }
@@ -127,40 +134,37 @@ module.exports = async function handler(req, res) {
     .slice(0, NOMBRE_MAXIMO) ||
     (rol === 'apoderado' ? 'Apoderado/a' : rol === 'funcionario' ? 'Colaborador/a' : 'Estudiante');
 
-  // Historial multi-turno para mantener memoria de la conversación (hasta 4 turnos recientes)
-  let bloqueHistorial = '';
+  // Historial multi-turno nativo de Gemini (solo dura mientras dura el chat activo, hasta 10 turnos)
+  const contents = [];
   if (Array.isArray(cuerpo.historial) && cuerpo.historial.length > 0) {
     const turnosValidos = cuerpo.historial
-      .slice(-4)
+      .slice(-10)
       .map((t) => {
-        const u = String(t.usuario || t.pregunta || '').replace(/[<>"'`\[\]\r\n]+/g, ' ').trim().slice(0, 500);
-        const b = String(t.bot || t.respuesta || '').replace(/<[^>]*>/g, '').replace(/[\[\]\r\n]+/g, ' ').trim().slice(0, 700);
+        const u = String(t.usuario || t.pregunta || '').replace(/[<>"'`\r\n]+/g, ' ').trim().slice(0, 600);
+        const b = String(t.bot || t.respuesta || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 1000);
         return { u, b };
       })
       .filter((t) => t.u && t.b);
 
-    if (turnosValidos.length > 0) {
-      bloqueHistorial =
-        '\n\n[MEMORIA DE LA CONVERSACIÓN PREVIA — HILO CONTINUO]:\n' +
-        turnosValidos
-          .map((t, idx) => `Turno ${idx + 1}:\n- ${nombre.toUpperCase()}: "${t.u}"\n- ORIENTADOR RICE: "${t.b}"`)
-          .join('\n\n') +
-        '\n(INSTRUCCIÓN DE MEMORIA Y CONTINUIDAD: El usuario está complementando o haciendo una repregunta sobre el tema anterior. Mantén el hilo de la conversación, no reinicies la explicación desde cero y responde con exactitud a su complemento o duda específica basándote en el contexto del RICE.)';
+    for (const t of turnosValidos) {
+      contents.push({ role: 'user', parts: [{ text: t.u }] });
+      contents.push({ role: 'model', parts: [{ text: t.b }] });
     }
   }
 
-  const promptUsuario =
-    '[CONTEXTO RICE]:\n' + (contexto || '(sin artículos relacionados encontrados)') +
-    bloqueHistorial +
-    '\n\n[MENSAJE / PREGUNTA O COMPLEMENTO DE ' + nombre.toUpperCase() + ']:\n"' + pregunta + '"';
+  const promptTurnoActual =
+    '[CONTEXTO RICE RELEVANTE]:\n' +
+    (contexto || '(sin artículos adicionales; apóyate en el hilo previo de esta conversación si corresponde)') +
+    '\n\n[MENSAJE ACTUAL DE ' + nombre.toUpperCase() + ']:\n' + pregunta;
 
-  try {
+  contents.push({ role: 'user', parts: [{ text: promptTurnoActual }] });
+
+  async function llamarGemini(modelo, bodyObj, timeoutMs) {
     const control = new AbortController();
-    const reloj = setTimeout(() => control.abort(), 7000);
-    let respuestaGemini;
+    const reloj = setTimeout(() => control.abort(), timeoutMs);
     try {
-      respuestaGemini = await fetch(
-        'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent',
+      return await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent`,
         {
           method: 'POST',
           signal: control.signal,
@@ -168,22 +172,47 @@ module.exports = async function handler(req, res) {
             'Content-Type': 'application/json',
             'x-goog-api-key': apiKey,
           },
-          body: JSON.stringify({
-            systemInstruction: { parts: [{ text: armarPromptSistema(nombre, rol) }] },
-            contents: [{ role: 'user', parts: [{ text: promptUsuario }] }],
-            generationConfig: {
-              maxOutputTokens: 1024,
-              thinkingConfig: { thinkingLevel: 'minimal' },
-            }
-          })
+          body: JSON.stringify(bodyObj),
         }
       );
     } finally {
       clearTimeout(reloj);
     }
+  }
+
+  try {
+    const systemInstruction = { parts: [{ text: armarPromptSistema(nombre, rol) }] };
+    let respuestaGemini = await llamarGemini(
+      'gemini-3.5-flash',
+      {
+        systemInstruction,
+        contents,
+        generationConfig: {
+          maxOutputTokens: 1024,
+          thinkingConfig: { thinkingLevel: 'minimal' },
+        },
+      },
+      9000
+    );
 
     if (!respuestaGemini.ok) {
-      console.error('[chat] gemini status:', respuestaGemini.status);
+      console.warn('[chat] gemini-3.5-flash status:', respuestaGemini.status, '-> intentando gemini-2.5-flash');
+      respuestaGemini = await llamarGemini(
+        'gemini-2.5-flash',
+        {
+          systemInstruction,
+          contents,
+          generationConfig: {
+            maxOutputTokens: 1024,
+            thinkingConfig: { thinkingBudget: 0 },
+          },
+        },
+        9000
+      );
+    }
+
+    if (!respuestaGemini.ok) {
+      console.error('[chat] gemini status final:', respuestaGemini.status);
       res.status(502).json({ error: 'gemini_no_disponible' });
       return;
     }
@@ -191,6 +220,7 @@ module.exports = async function handler(req, res) {
     const data = await respuestaGemini.json();
     res.status(200).json(data);
   } catch (err) {
+    console.error('[chat] error llamando a gemini:', err && err.message);
     res.status(502).json({ error: 'gemini_no_disponible' });
   }
 };
