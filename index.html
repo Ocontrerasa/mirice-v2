@@ -99,7 +99,7 @@
         </button>
 
         <!-- Administrador / Directivo -->
-        <a href="admin.html" class="role-card" style="text-decoration: none; color: inherit; display: flex; flex-direction: column; align-items: center;" aria-describedby="desc-admin">
+        <a href="admin" class="role-card" style="text-decoration: none; color: inherit; display: flex; flex-direction: column; align-items: center;" aria-describedby="desc-admin">
           <div class="role-icon" aria-hidden="true">🛡️</div>
           <span class="role-title">Administrador / Directivo</span>
           <span class="role-desc" id="desc-admin">Consola directiva, gestión de incidentes, actas e indicadores RICE.</span>
@@ -108,7 +108,7 @@
 
       <footer class="app-footer">
         <p>© 2026 Liceo de Huara • Plataforma y aplicación diseñada por Profesor Omar Contreras Ayala</p>
-        <p style="margin-top: 6px;"><a href="admin.html" style="color: #64748b; text-decoration: underline; font-size: 0.85rem;">🔐 Acceso Consola Directiva (Admin)</a></p>
+        <p style="margin-top: 6px;"><a href="admin" style="color: #475569; text-decoration: underline; font-size: 0.85rem;">🔐 Acceso Consola Directiva (Admin)</a></p>
       </footer>
     </main>
 
@@ -336,9 +336,9 @@
       <footer class="app-footer" style="display:flex; flex-direction:column; align-items:center; gap:6px;">
         <p>© 2026 Liceo de Huara • Plataforma y aplicación diseñada por Profesor Omar Contreras Ayala</p>
         <div style="font-size:0.75rem; display:flex; gap:16px; flex-wrap:wrap; justify-content:center;">
-          <a href="terminos.html" target="_blank" style="color:var(--primary); font-weight:600; text-decoration:underline;">📜 Términos y Condiciones de Uso</a>
+          <a href="terminos" target="_blank" style="color:var(--primary); font-weight:600; text-decoration:underline;">📜 Términos y Condiciones de Uso</a>
           <span style="color:var(--text-muted);">•</span>
-          <a href="politicas.html" target="_blank" style="color:var(--primary); font-weight:600; text-decoration:underline;">🔒 Política de Privacidad y Protección de Datos</a>
+          <a href="politicas" target="_blank" style="color:var(--primary); font-weight:600; text-decoration:underline;">🔒 Política de Privacidad y Protección de Datos</a>
         </div>
       </footer>
     </div>
@@ -375,29 +375,18 @@
     </div>
   </div>
 
-  <script src="src/js/rice_db.js?v=6.0.0"></script>
-  <!-- src/data/liceo_db.js fue retirado el 28-jul-2026: contenía RUT, teléfono y
-       correo real de 481 estudiantes, servido públicamente sin autenticación.
-       El login por RUT deja de funcionar hasta que exista un endpoint de
-       servidor (Paso 2 del plan de acción) que verifique el RUT sin exponer
-       la base completa al navegador. -->
-  <script src="src/data/frases_db.js?v=6.0.0"></script>
-  <script src="src/data/avatars_db.js?v=6.0.0"></script>
-  <script src="src/js/daily_notifications.js?v=6.0.0"></script>
-  <script src="src/js/digital_wellness.js?v=6.0.0"></script>
-  <script src="src/js/climate_survey.js?v=7.0.0"></script>
-  <script src="src/js/push_subscripcion.js?v=1.0.0"></script>
-  <script src="src/js/certificate_generator.js?v=6.0.0"></script>
-  <!-- cloud_storage.js y bitacora_export.js retirados el 02-ago-2026: eran un
-       módulo paralelo que simulaba "sincronización en la nube" escribiendo
-       solo en localStorage, y su control de acceso al panel de Coordinación
-       se decidía enteramente en el navegador. La funcionalidad real de
-       bitácora/casos ya vive en admin.html + api/incidentes.js + api/casos.js,
-       con autenticación y datos verificados en el servidor. -->
-  <script src="src/js/parvularia_module.js?v=6.0.0"></script>
-  <script src="src/js/search_engine.js?v=6.0.0"></script>
-  <script src="src/js/bot.js?v=6.0.0"></script>
-  <script src="src/js/app.js?v=6.4.0"></script>
+  <script defer src="src/js/rice_db.js?v=6.0.0"></script>
+  <script defer src="src/data/frases_db.js?v=6.0.0"></script>
+  <script defer src="src/data/avatars_db.js?v=6.0.0"></script>
+  <script defer src="src/js/daily_notifications.js?v=6.0.0"></script>
+  <script defer src="src/js/digital_wellness.js?v=6.0.0"></script>
+  <script defer src="src/js/climate_survey.js?v=7.0.0"></script>
+  <script defer src="src/js/push_subscripcion.js?v=1.0.0"></script>
+  <script defer src="src/js/certificate_generator.js?v=6.0.0"></script>
+  <script defer src="src/js/parvularia_module.js?v=6.0.0"></script>
+  <script defer src="src/js/search_engine.js?v=6.0.0"></script>
+  <script defer src="src/js/bot.js?v=6.1.0"></script>
+  <script defer src="src/js/app.js?v=6.5.0"></script>
   <script>
     // ==========================================================================
     // CONTROL DE INSTALACIÓN PWA Y NOTIFICACIÓN DE ACTUALIZACIONES AUTOMÁTICAS
@@ -500,7 +489,7 @@
           Se han publicado mejoras en el sistema y actualización de contenidos normativos para el Liceo de Huara.
         </p>
         <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:4px;">
-          <button id="btn-dismiss-update" style="background:rgba(255,255,255,0.15); color:white; border:none; padding:8px 14px; border-radius:50px; font-weight:600; font-size:0.78rem; cursor:pointer;">
+          <button id="btn-dismiss-update" style="background:rgba(0,0,0,0.28); color:white; border:1px solid rgba(255,255,255,0.35); padding:8px 14px; border-radius:50px; font-weight:600; font-size:0.78rem; cursor:pointer;">
             Más tarde
           </button>
           <button id="btn-update-now" style="background:#ffffff; color:#047857; border:none; padding:8px 18px; border-radius:50px; font-weight:800; font-size:0.8rem; cursor:pointer; box-shadow:0 3px 10px rgba(0,0,0,0.2);">

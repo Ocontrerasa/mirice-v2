@@ -85,7 +85,7 @@ async function avisar(reporte) {
     'Categoría: ' + reporte.categoria + '\n' +
     'Prioridad: ' + reporte.prioridad + '\n' +
     'Rol de quien reporta: ' + reporte.rol_autor + '\n' +
-    'Recibido: ' + new Date(reporte.creado_en).toLocaleString('es-CL') + '\n\n' +
+    'Recibido: ' + new Date(reporte.creado_en).toLocaleString('es-CL', { timeZone: 'America/Santiago' }) + '\n\n' +
     (reporte.prioridad === 'critica'
       ? 'Este reporte contiene señales de riesgo vital o de abuso. ' +
         'Corresponde activar el protocolo hoy, no dejarlo en la lista.\n\n'
@@ -94,7 +94,7 @@ async function avisar(reporte) {
     'para leerlo.';
 
   const control = new AbortController();
-  const reloj = setTimeout(() => control.abort(), 5000);
+  const reloj = setTimeout(() => control.abort(), 2500);
 
   try {
     if (process.env.RESEND_API_KEY && process.env.AVISO_CORREO_DESTINO) {
@@ -220,9 +220,9 @@ module.exports = async function handler(req, res) {
     });
   }
 
-  // Bitácora. No bloquea la respuesta si falla.
-  try {
-    await db('reporte_eventos', {
+  // Bitácora y aviso en paralelo para no acercarse al límite de 10s en Vercel
+  const [, avisoRes] = await Promise.allSettled([
+    db('reporte_eventos', {
       method: 'POST',
       prefer: 'return=minimal',
       body: {
@@ -231,12 +231,12 @@ module.exports = async function handler(req, res) {
         actor_rut_hash: nuevo.autor_rut_hash,
         detalle: identificarse ? 'identificado' : 'sin identificar',
       },
-    });
-  } catch (e) {
-    console.error('[reporte] bitácora no registrada para', guardado.folio);
-  }
-
-  const aviso = await avisar(guardado);
+    }).catch(() => {
+      console.error('[reporte] bitácora no registrada para', guardado.folio);
+    }),
+    avisar(guardado),
+  ]);
+  const aviso = avisoRes && avisoRes.status === 'fulfilled' ? avisoRes.value : false;
 
   // Riesgo vital o abuso: la aplicación tiene que mostrar los teléfonos de
   // emergencia además del comprobante. El reporte ya quedó guardado y marcado

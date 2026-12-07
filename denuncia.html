@@ -595,7 +595,7 @@
           return;
         }
 
-        const informoAdulto = document.querySelector('input[name="reported-before"]:checked').value;
+        const informoAdulto = (document.querySelector('input[name="reported-before"]:checked') || {}).value || 'no';
         const aQuien = informoAdulto === 'si' ? supportWhoInput.value.trim() : '';
 
         // Todo el contexto que antes viajaba en campos aparte se pliega

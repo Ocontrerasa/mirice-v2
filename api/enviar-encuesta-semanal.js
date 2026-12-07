@@ -32,6 +32,7 @@
  */
 
 const webPush = require('web-push');
+const crypto = require('crypto');
 const { db } = require('./_comun');
 
 module.exports = async function handler(req, res) {
@@ -39,7 +40,10 @@ module.exports = async function handler(req, res) {
 
   const secreto = process.env.CRON_SECRET;
   const auth = String((req.headers && req.headers.authorization) || '');
-  if (!secreto || auth !== 'Bearer ' + secreto) {
+  const esperado = secreto ? 'Bearer ' + secreto : '';
+  const a = Buffer.from(auth);
+  const b = Buffer.from(esperado);
+  if (!secreto || a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
     return res.status(401).json({ error: 'no_autorizado' });
   }
 
@@ -53,7 +57,8 @@ module.exports = async function handler(req, res) {
 
   webPush.setVapidDetails(vapidSubject, vapidPublic, vapidPrivate);
 
-  const rol = (req.query && req.query.rol) || 'estudiante';
+  const rolBruto = String((req.query && req.query.rol) || 'estudiante').toLowerCase();
+  const rol = ['estudiante', 'apoderado', 'funcionario'].includes(rolBruto) ? rolBruto : 'estudiante';
 
   let suscripciones;
   try {
@@ -75,32 +80,40 @@ module.exports = async function handler(req, res) {
   let enviados = 0;
   let vencidas = 0;
   let fallidas = 0;
+  const idsVencidos = [];
+  const lista = suscripciones || [];
+  const LOTE = 25;
 
-  for (const s of suscripciones || []) {
-    const sub = {
-      endpoint: s.endpoint,
-      keys: { p256dh: s.p256dh, auth: s.auth },
-    };
-    try {
-      await webPush.sendNotification(sub, payload);
-      enviados++;
-    } catch (e) {
-      // 404/410: el navegador ya no reconoce esa suscripción (desinstaló la
-      // app, borró datos, etc.) — se limpia para no seguir intentando.
-      if (e.statusCode === 404 || e.statusCode === 410) {
-        vencidas++;
-        try {
-          await db('push_suscripciones?id=eq.' + encodeURIComponent(s.id), {
-            method: 'DELETE',
-            prefer: 'return=minimal',
-          });
-        } catch (e2) {
-          console.warn('[enviar-encuesta-semanal] no se pudo limpiar suscripción vencida', s.id);
+  for (let i = 0; i < lista.length; i += LOTE) {
+    const chunk = lista.slice(i, i + LOTE);
+    await Promise.allSettled(chunk.map(async (s) => {
+      const sub = {
+        endpoint: s.endpoint,
+        keys: { p256dh: s.p256dh, auth: s.auth },
+      };
+      try {
+        await webPush.sendNotification(sub, payload, { timeout: 4000 });
+        enviados++;
+      } catch (e) {
+        if (e.statusCode === 404 || e.statusCode === 410) {
+          vencidas++;
+          idsVencidos.push(s.id);
+        } else {
+          fallidas++;
+          console.error('[enviar-encuesta-semanal] fallo enviando a', s.id, e.statusCode || e.message);
         }
-      } else {
-        fallidas++;
-        console.error('[enviar-encuesta-semanal] fallo enviando a', s.id, e.statusCode || e.message);
       }
+    }));
+  }
+
+  if (idsVencidos.length > 0) {
+    try {
+      await db('push_suscripciones?id=in.(' + idsVencidos.map(encodeURIComponent).join(',') + ')', {
+        method: 'DELETE',
+        prefer: 'return=minimal',
+      });
+    } catch (e2) {
+      console.warn('[enviar-encuesta-semanal] no se pudieron limpiar suscripciones vencidas');
     }
   }
 

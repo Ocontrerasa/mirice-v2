@@ -133,8 +133,8 @@ module.exports = async function handler(req, res) {
     const turnosValidos = cuerpo.historial
       .slice(-4)
       .map((t) => {
-        const u = String(t.usuario || t.pregunta || '').replace(/[<>"'`]/g, '').trim().slice(0, 500);
-        const b = String(t.bot || t.respuesta || '').replace(/<[^>]*>/g, '').trim().slice(0, 700);
+        const u = String(t.usuario || t.pregunta || '').replace(/[<>"'`\[\]\r\n]+/g, ' ').trim().slice(0, 500);
+        const b = String(t.bot || t.respuesta || '').replace(/<[^>]*>/g, '').replace(/[\[\]\r\n]+/g, ' ').trim().slice(0, 700);
         return { u, b };
       })
       .filter((t) => t.u && t.b);
@@ -149,15 +149,14 @@ module.exports = async function handler(req, res) {
     }
   }
 
-  const promptCompleto =
-    armarPromptSistema(nombre, rol) +
-    '\n\n[CONTEXTO RICE]:\n' + (contexto || '(sin artículos relacionados encontrados)') +
+  const promptUsuario =
+    '[CONTEXTO RICE]:\n' + (contexto || '(sin artículos relacionados encontrados)') +
     bloqueHistorial +
     '\n\n[MENSAJE / PREGUNTA O COMPLEMENTO DE ' + nombre.toUpperCase() + ']:\n"' + pregunta + '"';
 
   try {
     const control = new AbortController();
-    const reloj = setTimeout(() => control.abort(), 8500);
+    const reloj = setTimeout(() => control.abort(), 7000);
     let respuestaGemini;
     try {
       respuestaGemini = await fetch(
@@ -170,7 +169,8 @@ module.exports = async function handler(req, res) {
             'x-goog-api-key': apiKey,
           },
           body: JSON.stringify({
-            contents: [{ role: 'user', parts: [{ text: promptCompleto }] }],
+            systemInstruction: { parts: [{ text: armarPromptSistema(nombre, rol) }] },
+            contents: [{ role: 'user', parts: [{ text: promptUsuario }] }],
             generationConfig: {
               maxOutputTokens: 1024,
               thinkingConfig: { thinkingLevel: 'minimal' },
@@ -183,6 +183,7 @@ module.exports = async function handler(req, res) {
     }
 
     if (!respuestaGemini.ok) {
+      console.error('[chat] gemini status:', respuestaGemini.status);
       res.status(502).json({ error: 'gemini_no_disponible' });
       return;
     }

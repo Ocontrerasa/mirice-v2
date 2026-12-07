@@ -72,7 +72,7 @@ const RICE_Bot = {
 			.replace(/\b(peg\w*|golpe\w*|golpiza\w*|combos?|cachet\w*|pu[nñ]ete\w*|zampa\w*|zampon\w*|se\s+agarraron|se\s+fueron\s+a\s+combos|le\s+sac\w*\s+la\s+mugre|le\s+dieron?\s+una\s+paliza|empuj\w*|agred\w*|patead\w*|pate\w*|pi[nñ]a\w*|conchaz\w*|palo\w*|coscorron\w*|manota\w*|zamarre\w*)\b/g, 'violencia')
 			.replace(/\b(pololo|polola|polol\w*|pareja|novi[ao]|pololea\w*|anduvi\w*\s+con)\b/g, 'pololeo')
 			.replace(/\b(droga\w*|mariu\w*|marihuana\w*|piti\w*|pito\w*|cigarro\w*|vape\w*|vapea\w*|falopa\w*|pasto\w*|faso\w*|yesca\w*|porro\w*|pasta\s*base|cocaina\w*|volad\w*|and\w*\s+vola\w*|and\w*\s+curad\w*|curao\w*|(dando?|di[oó])\s+a\s+la\s+maria|(dando?|di[oó])\s+a\s+la\s+hierba|and\w*\s+pasad\w*|se\s+dio\s+vuelta|se\s+puso\s+la\s+raja)\b/g, 'drogas')
-			.replace(/\b(arma\w*|cuchi[oll]\w*|navaj\w*|pistol\w*|punzon\w*|cortapluma\w*|escopet\w*|explosiv\w*|corvo\w*|fierro\w*)\b/g, 'armas')
+			.replace(/\b(arma\w*|cuchill\w*|navaj\w*|pistol\w*|punzon\w*|cortapluma\w*|escopet\w*|explosiv\w*|corvo\w*|fierro\w*)\b/g, 'armas')
 			.replace(/\b(robo\w*|hurt\w*|sac\w*\s+(mis?|sus?)\s+cosas|sustra\w*|afan\w*|choree?\w*|se\s+arranch\w*)\b/g, 'robo')
 			.replace(/\b(atraso\w*|tarde|llegu[eé]\s+tarde)\b/g, 'atraso')
 			.replace(/\b(celu\w*|celular\w*|telefono\w*|telef\w*|pantalla\w*|smartphone)\b/g, 'celular')
@@ -103,7 +103,7 @@ const RICE_Bot = {
 		// autolesionarme" — la forma en que alguien realmente escribe esto —
 		// NUNCA activaban esta alerta. Se probó exhaustivamente antes de
 		// subir este cambio; ver nota al final del archivo.
-		const CRISIS_VITAL_RE = /\b(suicid\w*|quitarse\s+la\s+vida|quitarme\s+la\s+vida|hacerse\s+da[n\u00f1]o|hacerme\s+da[n\u00f1]o|no\s+quiero\s+vivir|no\s+quiero\s+seguir(\s+viviendo)?|ya\s+no\s+aguanto|me\s+voy\s+a\s+matar|matarme|autoles\w*|me\s+corto|cortarme|me\s+quiero\s+cortar|cortar\w*\s+(los\s+brazos|las\s+mu[n\u00f1]ecas|la\s+piel)|tirarse|aventarse|me\s+quiero\s+morir|quiero\s+morir\w*|desaparecer\s+para\s+siempre|acabar\s+con\s+todo|no\s+quiero\s+existir|no\s+quiero\s+estar\s+aqui|mejor\s+no\s+estar)\b/i;
+		const CRISIS_VITAL_RE = /\b(suicid\w*|quitarse\s+la\s+vida|quitarme\s+la\s+vida|hacerse\s+da[n\u00f1]o|hacerme\s+da[n\u00f1]o|no\s+quiero\s+vivir|no\s+quiero\s+seguir(\s+viviendo)?|ya\s+no\s+aguanto\s+(mas\s+vivir|seguir\s+viviendo|esta\s+vida)|me\s+voy\s+a\s+matar|matarme|autoles\w*|me\s+corto|cortarme|me\s+quiero\s+cortar(?!\s+(el\s+pelo|el\s+cabello|las\s+u[n\u00f1]as))|cortar\w*\s+(los\s+brazos|las\s+mu[n\u00f1]ecas|la\s+piel)|tirarse\s+(de|del|por|al)\s+(puente|techo|ventana|edificio|piso|vacio|tren|metro)|me\s+quiero\s+morir|quiero\s+morir\w*|desaparecer\s+para\s+siempre|acabar\s+con\s+todo|no\s+quiero\s+existir)\b/i;
 		if (CRISIS_VITAL_RE.test(q)) {
 			this._ultimoTema = 'CRISIS_VITAL';
 			return { tema: 'CRISIS_VITAL', scores, perspectiva, q, tieneSeniales: true, URGENTE: true };
@@ -117,7 +117,8 @@ const RICE_Bot = {
 		if (this._ultimoTema && /\b(que\s+(debo|tengo|puedo|hago)\s+hacer|como\s+(procedo|actuo|hago)|pero\s+que|que\s+sigue|siguiente\s+paso)\b/.test(q)) scores.SEGUIMIENTO += 15;
 
 		// Conducto regular
-		if (/\b(conducto\s+regular|canal(es)?|atencion|jerarquia|recurr\w*|acud\w*|consult\w*|pasos\s+para|procedimiento)\b/i.test(q)) scores.CONDUCTO_REGULAR += 18;
+		if (/\b(conducto\s+regular|canal(es)?\s+de\s+atencion|jerarquia)\b/i.test(q)) scores.CONDUCTO_REGULAR += 20;
+		else if (/\b(recurr\w*|acud\w*|consult\w*|pasos\s+para|procedimiento)\b/i.test(q)) scores.CONDUCTO_REGULAR += 8;
 
 		// Scores principales
 		// CORREGIDO 30-jul-2026: casi todas estas raíces tenían un límite de
@@ -138,19 +139,21 @@ const RICE_Bot = {
 		// viene junto a una palabra de maltrato — antes esto solo activaba DOCENTE
 		// (respuesta genérica de "habla con tu profesor"), ignorando que podía
 		// tratarse de exactamente la persona que está maltratando (29-jul-2026).
-		if (/\b(profesor\w*|docente\w*|profe\w*|funcionari\w*|inspector\w*|director\w*|asistente\w*|auxiliar\w*|adulto\w*)\b/i.test(q) &&
+		const reportaAAdulto = /\b(avise|conte|hable|acudi|recurr\w*|informe|denuncie|pedi\s+ayuda)\s+(a|al|con)\s+(el\s+|la\s+)?(docente|profesor\w*|inspector\w*|director\w*)\b/i.test(q);
+		if (!reportaAAdulto &&
+			/\b(profesor\w*|docente\w*|profe\w*|funcionari\w*|inspector\w*|director\w*|asistente\w*|auxiliar\w*|adulto\w*)\b/i.test(q) &&
 			(/\b(maltrat\w*|trata\s*mal|me\s*trata|insult\w*|humill\w*|grit\w*|golpe\w*|violencia|abus\w*|amenaz\w*|acos\w*|toc[oa]\w*|discrimin\w*)\b/i.test(q) ||
 			 /\b(pasa\w*\s+a\s+llevar|se\s+aprovecha\w*|abusa\w*\s+de\s+su\s+(poder|autoridad|cargo)|mal\s*trato|me\s+hace\s+sentir\s+(mal|pesim\w*)|se\s+burla\w*\s+de\s+mi|me\s+falta\w*\s+el\s+respeto)\b/i.test(q))) {
-			scores.MALTRATO_ADULTO += 22;
+			scores.MALTRATO_ADULTO += 35;
 		}
 		if (/\b(atraso\w*|tarde|inasist\w*|mandaron\s+a\s+la\s+casa)\b/i.test(q)) scores.ATRASO += 12;
 		if (/\b(celu\w*|celular\w*|telefono\w*|pantalla\w*)\b/i.test(q)) scores.CELULAR += 12;
 		if (/\b(sancion\w*|suspend\w*|suspension\w*|expuls\w*|anota\w*|castig\w*|apela\w*)\b/i.test(q)) scores.FALTA_SANCION += 12;
 
 		// MEJORA 5: Derechos y normativa mejorada
-		if (/\b(circular\s*482|ley\s*21\.?430|ley\s*20\.?536|ley\s*19\.?628|mineduc|superintendencia)\b/i.test(q)) scores.DERECHOS += 20;
-		if (/\b(derecho\s+a|tengo\s+derecho|mis\s+derechos|puedo\s+apelar|protocolo\w*|normativa\w*|reglamento\w*)\b/i.test(q)) scores.DERECHOS += 14;
-		if (/\b(derecho\w*|garanti\w*|protec\w*)\b/i.test(q)) scores.DERECHOS += 8;
+		if (/\b(circular\s*(482|781)|ley\s*21\.?430|ley\s*20\.?536|ley\s*21\.?545|ley\s*tea|ley\s*19\.?628|mineduc|superintendencia)\b/i.test(q)) scores.DERECHOS += 20;
+		else if (/\b(derecho\s+a|tengo\s+derecho|mis\s+derechos|puedo\s+apelar)\b/i.test(q)) scores.DERECHOS += 14;
+		else if (/\b(derecho\w*|garanti\w*|protec\w*)\b/i.test(q)) scores.DERECHOS += 8;
 
 		if (/\b(trist\w*|depres\w*|ansied\w*|ansios\w*|crisis|llorand\w*|llor[oó]|autoles\w*|duelo|autis\w*|\btea\b)\b/i.test(q)) scores.SALUD += 12;
 
@@ -243,7 +246,8 @@ const RICE_Bot = {
 		return `<p style="margin:0 0 8px;">🤗 <strong>Hola, ${nomEsc}.</strong> Te escuchamos con respeto y confidencialidad.</p>`;
 	},
 
-	generarRespuesta: function(pregunta, analisis, resultados, nombre) {
+	generarRespuesta: function(pregunta, analisis, resultados, nombreRaw) {
+		const nombre = String(nombreRaw || 'Estudiante').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 		const { tema, perspectiva: p } = analisis;
 		const btn = this.botonInvitacion(pregunta, analisis);
 		const es = p.esApoderado;
@@ -257,16 +261,16 @@ const RICE_Bot = {
 
 		// CRISIS VITAL — PRIORIDAD MÁXIMA
 		case 'CRISIS_VITAL':
-			return `<div style="background:#fef2f2; border-left:5px solid #dc2626; padding:16px 18px; border-radius:14px; margin-bottom:14px; color:#7f1d1d; font-size:0.95rem; line-height:1.7; box-shadow:0 4px 15px rgba(220,38,38,0.15);">
+			return `<div style="background:#fef2f2; border-left:5px solid #dc2626; padding:14px 16px; border-radius:12px; margin-bottom:10px; color:#7f1d1d; font-size:0.92rem; line-height:1.6;">
 🆘 <strong>Hola, ${nombre}. Lo que me compartes es lo más importante que puedo escuchar hoy.</strong><br><br>
 No estás solo/a. Hay personas que quieren ayudarte ahora mismo:<br><br>
-📞 <strong>Línea de Crisis: 600 360 7777</strong> (MINSAL — gratuita, 24/7)<br>
-📞 <strong>Fono Infancia: 147</strong> (SENAME — gratuita para jóvenes)<br>
-📞 <strong>Teléfono de la Esperanza: 717</strong> (gratuita, 24/7)<br><br>
+📞 <strong>Prevención del Suicidio: *4141</strong> (MINSAL — gratuita, 24/7)<br>
+📞 <strong>Salud Responde: 600 360 7777</strong> (MINSAL — gratuita, 24/7)<br>
+📞 <strong>Fono Niños: 147</strong> (Carabineros) · <strong>Fono Infancia: 800 200 818</strong><br><br>
 En el <strong>Liceo de Huara</strong>, el Equipo de Convivencia Educativa está disponible para escucharte hoy mismo en total privacidad.
 </div>
-<div style="text-align:center; margin-top:12px;">
-<button onclick="window.irAReporteConfidencial('necesito ayuda urgente');" style="background:linear-gradient(135deg,#dc2626,#991b1b); color:#fff; font-weight:900; font-size:0.9rem; padding:14px 28px; border-radius:50px; border:none; cursor:pointer; box-shadow:0 4px 15px rgba(220,38,38,0.35);">
+<div class="bot-cta-card" style="text-align:center; margin-top:10px;">
+<button type="button" class="btn-ir-reporte" data-asunto="necesito ayuda urgente" data-crisis="true">
 🆘 Conectar AHORA con el Equipo de Convivencia Educativa
 </button>
 </div>`;
@@ -431,7 +435,7 @@ Estás en un espacio seguro. El <strong>Equipo de Convivencia Educativa</strong>
 
 		const analisis = this.comprenderMensaje(pregunta, rol);
 
-		{
+		if (analisis.tema !== 'CRISIS_VITAL') {
 			try {
 				// El system prompt ya NO se arma aquí: vive en api/chat.js, en el
 				// servidor, donde el cliente no puede reemplazarlo (27-ago-2026).

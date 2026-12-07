@@ -964,7 +964,7 @@ body {
 #apo-chat-input,
 #fun-chat-input {
   flex: 1 !important;
-  height: 44px !important;
+  height: auto;
   min-height: 44px !important;
   border: 1.5px solid #047857 !important;
   border-radius: 25px !important;
@@ -2298,7 +2298,6 @@ table {
   background: #ffffff !important;
   border: 1.5px solid #cbd5e1 !important;
   border-radius: 8px !important;
-  overflow: hidden !important;
 }
 
 th {

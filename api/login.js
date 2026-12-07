@@ -135,14 +135,14 @@ module.exports = async function handler(req, res) {
   if (!persona || persona.rol !== rol) {
     return credencialesInvalidas();
   }
+  if (!claveCoincide(clave, persona.clave_sal, persona.clave_hash)) {
+    return credencialesInvalidas();
+  }
   if (!persona.activo) {
     return res.status(403).json({
       error: 'cuenta_inactiva',
       texto: 'Esta cuenta no está activa. Consulta con Convivencia Educativa.',
     });
-  }
-  if (!claveCoincide(clave, persona.clave_sal, persona.clave_hash)) {
-    return credencialesInvalidas();
   }
 
   const token = emitirToken({

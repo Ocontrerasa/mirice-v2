@@ -365,11 +365,15 @@ function clasificarUrgencia(texto) {
    -------------------------------------------------------------- */
 
 function periodoActual() {
-  const hoy = new Date();
-  const inicioAno = new Date(Date.UTC(hoy.getUTCFullYear(), 0, 1));
-  const dias = Math.floor((hoy - inicioAno) / (24 * 60 * 60 * 1000));
-  const semana = Math.ceil((dias + inicioAno.getUTCDay() + 1) / 7);
-  return hoy.getUTCFullYear() + '-S' + String(semana).padStart(2, '0');
+  // Fecha calendario en Chile (America/Santiago) y semana ISO-8601 (lunes a domingo)
+  const fechaChile = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Santiago' }).format(new Date());
+  const [y, m, d] = fechaChile.split('-').map(Number);
+  const f = new Date(Date.UTC(y, m - 1, d));
+  const diaIso = f.getUTCDay() || 7;
+  f.setUTCDate(f.getUTCDate() + 4 - diaIso);
+  const inicioAno = new Date(Date.UTC(f.getUTCFullYear(), 0, 1));
+  const semana = Math.ceil((((f - inicioAno) / 86400000) + 1) / 7);
+  return f.getUTCFullYear() + '-S' + String(semana).padStart(2, '0');
 }
 
 module.exports = {

@@ -65,6 +65,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // Cierre de Sesión Completo (Limpia sesión activa)
   function cerrarSesionCompleta() {
     localStorage.removeItem('mirice_active_session');
+    localStorage.removeItem('mirice_chat_history');
     try { sessionStorage.removeItem('mirice_token'); } catch (e) {}
     window.miriceSesionToken = null;
     if (headerDropdownMenu) headerDropdownMenu.style.display = 'none';
@@ -178,6 +179,15 @@ document.addEventListener('DOMContentLoaded', () => {
     } catch (e) {
       console.error('⚠️ Error al restaurar sesión guardada:', e);
       localStorage.removeItem('mirice_active_session');
+      if (dashboardLayout) {
+        dashboardLayout.classList.remove('active');
+        dashboardLayout.style.display = 'none';
+      }
+      if (roleLoginScreen) roleLoginScreen.style.display = 'none';
+      if (roleSelectionScreen) {
+        roleSelectionScreen.style.display = '';
+        roleSelectionScreen.classList.add('active');
+      }
     }
   }
 
@@ -437,6 +447,7 @@ document.addEventListener('DOMContentLoaded', () => {
   roleCards.forEach(card => {
     card.addEventListener('click', () => {
       const selectedRole = card.getAttribute('data-role');
+      if (!selectedRole) return;
       currentLoginRole = selectedRole;
       configurarYAbrirLogin(selectedRole);
     });
@@ -1653,6 +1664,77 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
 
+    // Teclado móvil, textarea auto-expansible, "Nuevo tema" y botones de reporte (para todos los roles)
+    const esMovil = () => window.matchMedia && window.matchMedia('(max-width: 768px)').matches;
+    const desplazarAlInicioBurbuja = (container, bubble) => {
+      if (!container) return;
+      setTimeout(() => {
+        if (bubble && typeof bubble.scrollIntoView === 'function') {
+          bubble.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        } else {
+          container.scrollTop = container.scrollHeight;
+        }
+      }, 60);
+    };
+
+    if (window.visualViewport && !window._miriceViewportBound) {
+      window._miriceViewportBound = true;
+      let baseViewportHeight = window.innerHeight;
+      const actualizarAltoViewport = () => {
+        const vv = window.visualViewport;
+        if (!vv) return;
+        if (vv.height > baseViewportHeight) baseViewportHeight = vv.height;
+        document.documentElement.style.setProperty('--app-height', vv.height + 'px');
+        const inputActivo = document.activeElement && document.activeElement.classList && document.activeElement.classList.contains('chat-textarea-auto');
+        const tecladoAbierto = esMovil() && ((baseViewportHeight - vv.height > 140) || !!inputActivo);
+        if (dashboardLayout) dashboardLayout.classList.toggle('keyboard-open', tecladoAbierto);
+      };
+      window.visualViewport.addEventListener('resize', actualizarAltoViewport);
+    }
+
+    dashboardContent.querySelectorAll('.chat-textarea-auto').forEach(ta => {
+      ta.addEventListener('input', () => {
+        ta.style.height = 'auto';
+        ta.style.height = Math.min(ta.scrollHeight, 100) + 'px';
+      });
+      ta.addEventListener('keydown', (ev) => {
+        if (ev.key === 'Enter' && !ev.shiftKey) {
+          ev.preventDefault();
+          const f = ta.closest('form');
+          if (f) f.requestSubmit ? f.requestSubmit() : f.dispatchEvent(new Event('submit', { cancelable: true }));
+        }
+      });
+      ta.addEventListener('focus', () => {
+        if (esMovil() && dashboardLayout) dashboardLayout.classList.add('keyboard-open');
+      });
+      ta.addEventListener('blur', () => {
+        if (dashboardLayout) dashboardLayout.classList.remove('keyboard-open');
+      });
+    });
+
+    dashboardContent.querySelectorAll('.btn-clear-chat-memory').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (window.RICE_Bot && window.RICE_Bot.limpiarMemoria) window.RICE_Bot.limpiarMemoria();
+        const targetId = btn.getAttribute('data-chat-target');
+        const box = targetId ? dashboardContent.querySelector('#' + targetId) : null;
+        if (box) {
+          const firstBubble = box.querySelector('.bot-bubble');
+          box.innerHTML = '';
+          if (firstBubble) box.appendChild(firstBubble);
+        }
+      });
+    });
+
+    if (!dashboardContent._miriceReporteDelegado) {
+      dashboardContent._miriceReporteDelegado = true;
+      dashboardContent.addEventListener('click', (ev) => {
+        const btnRep = ev.target.closest('.btn-ir-reporte');
+        if (btnRep && typeof window.irAReporteConfidencial === 'function') {
+          window.irAReporteConfidencial(btnRep.getAttribute('data-asunto') || '');
+        }
+      });
+    }
+
     // B. Lógica de Acordeón y Chatbot (Estudiante)
     if (role === 'estudiante') {
       const headers = dashboardContent.querySelectorAll('.accordion-header');
@@ -1684,74 +1766,6 @@ document.addEventListener('DOMContentLoaded', () => {
       const chatInput = dashboardContent.querySelector('#chat-input');
       const chatMessages = dashboardContent.querySelector('#chat-messages');
       const typingIndicator = dashboardContent.querySelector('#chat-typing-indicator');
-
-      // Teclado móvil, textarea auto-expansible, "Nuevo tema" y botones de reporte
-      const esMovil = () => window.matchMedia && window.matchMedia('(max-width: 768px)').matches;
-      const desplazarAlInicioBurbuja = (container, bubble) => {
-        if (!container) return;
-        setTimeout(() => {
-          if (bubble && typeof bubble.scrollIntoView === 'function') {
-            bubble.scrollIntoView({ behavior: 'smooth', block: 'start' });
-          } else {
-            container.scrollTop = container.scrollHeight;
-          }
-        }, 60);
-      };
-
-      if (window.visualViewport && !window._miriceViewportBound) {
-        window._miriceViewportBound = true;
-        const actualizarAltoViewport = () => {
-          const vv = window.visualViewport;
-          if (!vv) return;
-          document.documentElement.style.setProperty('--app-height', vv.height + 'px');
-          const tecladoAbierto = esMovil() && (window.innerHeight - vv.height > 140);
-          if (dashboardLayout) dashboardLayout.classList.toggle('keyboard-open', tecladoAbierto);
-        };
-        window.visualViewport.addEventListener('resize', actualizarAltoViewport);
-      }
-
-      dashboardContent.querySelectorAll('.chat-textarea-auto').forEach(ta => {
-        ta.addEventListener('input', () => {
-          ta.style.height = 'auto';
-          ta.style.height = Math.min(ta.scrollHeight, 100) + 'px';
-        });
-        ta.addEventListener('keydown', (ev) => {
-          if (ev.key === 'Enter' && !ev.shiftKey) {
-            ev.preventDefault();
-            const f = ta.closest('form');
-            if (f) f.requestSubmit ? f.requestSubmit() : f.dispatchEvent(new Event('submit', { cancelable: true }));
-          }
-        });
-        ta.addEventListener('focus', () => {
-          if (esMovil() && dashboardLayout) dashboardLayout.classList.add('keyboard-open');
-        });
-        ta.addEventListener('blur', () => {
-          if (dashboardLayout) dashboardLayout.classList.remove('keyboard-open');
-        });
-      });
-
-      dashboardContent.querySelectorAll('.btn-clear-chat-memory').forEach(btn => {
-        btn.addEventListener('click', () => {
-          if (window.RICE_Bot && window.RICE_Bot.limpiarMemoria) window.RICE_Bot.limpiarMemoria();
-          const targetId = btn.getAttribute('data-chat-target');
-          const box = targetId ? dashboardContent.querySelector('#' + targetId) : null;
-          if (box) {
-            const firstBubble = box.querySelector('.bot-bubble');
-            box.innerHTML = '';
-            if (firstBubble) box.appendChild(firstBubble);
-          }
-        });
-      });
-
-      if (!dashboardContent._miriceReporteDelegado) {
-        dashboardContent._miriceReporteDelegado = true;
-        dashboardContent.addEventListener('click', (ev) => {
-          const btnRep = ev.target.closest('.btn-ir-reporte');
-          if (btnRep && typeof window.irAReporteConfidencial === 'function') {
-            window.irAReporteConfidencial(btnRep.getAttribute('data-asunto') || '');
-          }
-        });
-      }
 
       if (chatForm && chatInput && chatMessages && typingIndicator) {
         chatForm.addEventListener('submit', async (e) => {
@@ -1922,7 +1936,7 @@ document.addEventListener('DOMContentLoaded', () => {
           bubble.style.alignSelf = 'center';
         }
 
-        bubble.innerHTML = formatMarkdownToHtml(texto);
+        bubble.innerHTML = formatMarkdownToHtml(texto, tipo === 'user');
         chatMessages.appendChild(bubble);
       }
     }
@@ -2018,10 +2032,11 @@ document.addEventListener('DOMContentLoaded', () => {
       const sigText = dashboardContent.querySelector('#sig-text');
       const confirmBtn = dashboardContent.querySelector('#btn-save-signature');
       const signerName = sigBox ? sigBox.getAttribute('data-signer') : userData.nombre;
-      const firmaKey = `mirice_firma_apoderado_${userData.rut_limpio}`;
+      const firmaKey = `mirice_firma_apoderado_${window.obtenerRutKeySeguro(userData)}`;
       
       // Comprobar si ya existe una firma guardada en localStorage para este apoderado
-      const firmaGuardada = JSON.parse(localStorage.getItem(firmaKey) || 'null');
+      let firmaGuardada = null;
+      try { firmaGuardada = JSON.parse(localStorage.getItem(firmaKey) || 'null'); } catch (e) { firmaGuardada = null; }
       let isSigned = !!firmaGuardada;
 
       if (sigBox && sigText && confirmBtn) {
@@ -2067,13 +2082,13 @@ document.addEventListener('DOMContentLoaded', () => {
           if (firmaGuardada) return;
 
           const registroFirma = {
-            rut: userData.rut_limpio,
             nombre: signerName,
             fecha: new Date().toLocaleDateString() + ' ' + new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}),
             hash: `sha256-${Math.random().toString(36).substring(2, 10)}...`
           };
 
           // Guardar permanentemente en localStorage
+          firmaGuardada = registroFirma;
           localStorage.setItem(firmaKey, JSON.stringify(registroFirma));
 
           alert(`Compromiso firmado y registrado permanentemente para ${signerName}. Se ha archivado una copia en la inspectoría general del liceo.`);
@@ -2103,8 +2118,6 @@ document.addEventListener('DOMContentLoaded', () => {
       const incSearch = form.querySelector('#inc-search');
       const dropdown = form.querySelector('#search-results-dropdown');
       const chipsContainer = form.querySelector('#selected-involucrados');
-      const incFiles = form.querySelector('#inc-files');
-      const filesError = form.querySelector('#inc-files-error');
       const derivacionPanel = form.querySelector('#derivacion-panel');
 
       let selectedInvolucrados = [];
@@ -2206,18 +2219,6 @@ document.addEventListener('DOMContentLoaded', () => {
           chipsContainer.appendChild(chip);
         });
       }
-
-      // ── Validar peso máximo de archivos (10MB) ──
-      incFiles.addEventListener('change', () => {
-        filesError.style.display = 'none';
-        let totalSize = 0;
-        for (let i = 0; i < incFiles.files.length; i++) { totalSize += incFiles.files[i].size; }
-        if (totalSize > 10 * 1024 * 1024) {
-          filesError.textContent = `❌ El peso total excede los 10MB permitidos (actual: ${(totalSize / (1024 * 1024)).toFixed(2)}MB).`;
-          filesError.style.display = 'block';
-          incFiles.value = '';
-        }
-      });
 
       // ── Submit del formulario de 6 secciones — ahora se guarda en el
       //    servidor (28-jul-2026), visible para Convivencia desde
@@ -2417,32 +2418,6 @@ document.addEventListener('DOMContentLoaded', () => {
     if (role === 'funcionario') {
       vincularChatSecundario('fun-chat-form', 'fun-chat-input', 'fun-chat-messages', 'fun-chat-typing', 'funcionario');
     }
-  }
-
-  // Helpers reutilizables de UI de chat (fuera del scope de rol)
-  function agregarBurbujaEn(texto, tipo, container) {
-    const bubble = document.createElement('div');
-    bubble.className = `chat-bubble ${tipo}-bubble`;
-    if (tipo === 'user')       bubble.style.alignSelf = 'flex-end';
-    else if (tipo === 'bot')   bubble.style.alignSelf = 'flex-start';
-    else if (tipo === 'error') bubble.style.alignSelf = 'center';
-    bubble.innerHTML = formatMarkdownToHtml(texto);
-    container.appendChild(bubble);
-  }
-
-  function agregarChipsEn(articulos, container) {
-    const chipContainer = document.createElement('div');
-    chipContainer.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;';
-    articulos.forEach(art => {
-      const chip = document.createElement('span');
-      chip.textContent = `📍 ${art.titulo.split(':')[0]}`;
-      chip.style.cssText = 'font-size:0.72rem;background:rgba(255,255,255,0.2);border:1px solid rgba(255,255,255,0.3);padding:4px 8px;border-radius:50px;color:white;cursor:pointer;';
-      chip.title = art.contenido;
-      chip.addEventListener('click', () => mostrarDetalleProtocoloModal(art));
-      chipContainer.appendChild(chip);
-    });
-    const burbujas = container.querySelectorAll('.bot-bubble');
-    if (burbujas.length > 0) burbujas[burbujas.length - 1].appendChild(chipContainer);
   }
 
   // 6. Cerrar Sesión y Volver al Selector
@@ -2943,7 +2918,9 @@ window.mostrarHistorialPreguntasModal = function() {
     document.body.appendChild(modal);
   }
 
-  const historial = JSON.parse(localStorage.getItem('mirice_chat_history') || '[]');
+  let historial = [];
+  try { historial = JSON.parse(localStorage.getItem('mirice_chat_history') || '[]'); } catch (e) { historial = []; }
+  const escHist = (s) => String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
   let contentHtml = '';
 
   if (historial.length === 0) {
@@ -2966,9 +2943,9 @@ window.mostrarHistorialPreguntasModal = function() {
         <div style="background:#f8fafc; border:1px solid #cbd5e1; border-left:4px solid #047857; padding:12px 14px; border-radius:10px;">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
             <span style="font-size:0.75rem; font-weight:700; color:#047857; background:#e6f4ea; padding:2px 8px; border-radius:4px;">Consulta #${historial.length - idx}</span>
-            <span style="font-size:0.72rem; color:#64748b;">📅 ${item.fecha}</span>
+            <span style="font-size:0.72rem; color:#64748b;">📅 ${escHist(item.fecha)}</span>
           </div>
-          <strong style="color:#0f172a; font-size:0.88rem; display:block; margin-bottom:6px;">❓ "${item.pregunta}"</strong>
+          <strong style="color:#0f172a; font-size:0.88rem; display:block; margin-bottom:6px;">❓ "${escHist(item.pregunta)}"</strong>
           <div style="font-size:0.82rem; color:#334155; line-height:1.45; background:white; padding:10px; border-radius:8px; border:1px solid #e2e8f0;">
             ${item.respuesta}
           </div>
