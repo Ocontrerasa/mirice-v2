@@ -65,6 +65,7 @@
         <button type="button" class="pae-tab-btn" data-tab="import-export" data-min-role="DIRECCION_UTP">📥 Importar / Exportar / Actas</button>
         <button type="button" class="pae-tab-btn" data-tab="auditoria" data-min-role="DIRECCION_UTP">🛡️ Auditoría</button>
         <button type="button" class="pae-tab-btn" data-tab="sync" data-min-role="ADMIN_PAE">🔄 Sync Local ↔ Remoto</button>
+        <button type="button" class="pae-tab-btn" data-tab="instructivo">📖 Instructivo</button>
       </nav>
     </header>
 
@@ -289,6 +290,34 @@
           <div id="sync-status-box" style="font-size:0.85rem; margin-bottom:14px;"></div>
           <h4>Historial de Sincronizaciones y Rollback</h4>
           <div id="sync-runs-list"></div>
+        </div>
+      </section>
+
+      <!-- TAB: INSTRUCTIVO -->
+      <section id="tab-instructivo" class="pae-tab-panel" style="display:none;">
+        <div class="pae-panel">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+            <h3 style="margin:0;">📖 Instructivo de Uso — SIGE-PAE JUNAEB 2027</h3>
+            <a href="/pae/instructivo.html" target="_blank" class="pae-btn" style="text-decoration:none;">Abrir Instructivo Completo / Imprimir ↗</a>
+          </div>
+          <div class="pae-grid-2">
+            <div class="pae-compare-box">
+              <b>1. Semáforo (284 / 40 / 244)</b>
+              <p style="font-size:0.84rem; margin:6px 0;">284 totales = 40 reserva fija NT1/NT2 + 244 bolsa distribuible (1ºB–4ºM). Verde: cuadrado en 244; Ámbar: faltan cupos; Rojo: exceso (bloquea publicación Oficial).</p>
+            </div>
+            <div class="pae-compare-box">
+              <b>2. Tarjetas Cliqueables y Cupos</b>
+              <p style="font-size:0.84rem; margin:6px 0;">Haz clic en cualquier tarjeta de curso para filtrar la tabla. Los usuarios <code>ADMIN_PAE</code> pueden ajustar cupos directo con <b>-</b> / <b>+</b> y ver el recálculo al instante.</p>
+            </div>
+            <div class="pae-compare-box">
+              <b>3. Conflicto de Cupo y Calendario</b>
+              <p style="font-size:0.84rem; margin:6px 0;">Al agregar un alumno en curso lleno o con menor prioridad, se abre el Modal de Conflicto con 4 resoluciones. En <b>Calendario</b> puedes registrar feriados y cortes con cuadre automático.</p>
+            </div>
+            <div class="pae-compare-box">
+              <b>4. RUTs y Fichas</b>
+              <p style="font-size:0.84rem; margin:6px 0;">2º–5ºB se evalúan por asistencia Lirmi (sin tabla mensual de almuerzos <code>D/A/B/C</code>). 1ºB 2027 inicia provisorio con 34 cupos para nuevos matriculados.</p>
+            </div>
+          </div>
         </div>
       </section>
     </main>

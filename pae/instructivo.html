@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Instructivo de Uso — SIGE-PAE JUNAEB 2027 • Liceo de Huara</title>
+  <link rel="icon" type="image/png" href="/assets/branding/Logo oficial de toda la plataforma y proyecto.png">
+  <link rel="stylesheet" href="/pae/css/pae.css?v=1.0.0">
+  <style>
+    .inst-wrap { max-width: 960px; margin: 24px auto 48px; padding: 0 16px; }
+    .inst-card { background: #fff; border: 1px solid #cbd5e1; border-radius: 12px; padding: 24px; margin-bottom: 18px; }
+    .inst-card h2 { margin-top: 0; color: #0f3d3e; border-bottom: 2px solid #e2e8f0; padding-bottom: 8px; font-size: 1.15rem; }
+    .inst-card h3 { color: #115e59; font-size: 0.98rem; margin: 14px 0 6px; }
+    .inst-card ul, .inst-card ol { padding-left: 20px; margin: 8px 0; }
+    .inst-card li { margin-bottom: 6px; font-size: 0.9rem; }
+    .inst-badge { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 0.76rem; font-weight: 700; }
+    .inst-verde { background: #dcfce7; color: #15803d; }
+    .inst-ambar { background: #fef3c7; color: #b45309; }
+    .inst-rojo { background: #fee2e2; color: #b91c1c; }
+  </style>
+</head>
+<body>
+  <header class="pae-topbar no-print">
+    <div class="pae-topbar-row">
+      <div style="font-weight:800; font-size:1.05rem;">📖 Instructivo Oficial — SIGE-PAE JUNAEB 2027</div>
+      <div style="display:flex; gap:8px;">
+        <a href="/pae" class="pae-btn" style="background:rgba(255,255,255,0.18); text-decoration:none;">← Volver al Módulo PAE</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="inst-wrap">
+    <section class="inst-card">
+      <h1 style="margin:0 0 6px; color:#0f3d3e; font-size:1.45rem;">Manual Operativo — Módulo SIGE-PAE JUNAEB 2027</h1>
+      <p style="margin:0; color:#475569; font-size:0.9rem;">
+        Liceo de Huara • SLEP Tamarugal • Acceso web: <strong>https://liceohuara.mirice.cl/pae</strong>
+      </p>
+    </section>
+
+    <section class="inst-card">
+      <h2>1. Acceso y Permisos de Funcionarios</h2>
+      <p style="font-size:0.9rem; color:#334155;">
+        Por protección de datos (RUN y nóminas JUNAEB), el módulo PAE es privado. Por defecto ningún funcionario tiene acceso (<code>SIN_ACCESO</code>).
+      </p>
+      <h3>Cómo otorgar o revocar permisos (Solo Superadministrador)</h3>
+      <ol>
+        <li>Ingresa a <strong>https://liceohuara.mirice.cl/admin</strong> con tu RUT y contraseña directiva.</li>
+        <li>Baja hasta la tarjeta <strong>"🍽️ Acceso Módulo PAE JUNAEB 2027"</strong>.</li>
+        <li>Busca al funcionario por nombre o cargo, selecciona su nivel y presiona <strong>Guardar</strong>:
+          <ul>
+            <li><strong><code>SIN_ACCESO</code>:</strong> Acceso denegado (muestra pantalla <code>403 Acceso Restringido</code>).</li>
+            <li><strong><code>CONSULTA_INSPECTORIA</code>:</strong> Solo búsqueda de beneficiarios, lista de espera y fichas. No edita cupos ni nóminas.</li>
+            <li><strong><code>DIRECCION_UTP</code>:</strong> Lectura completa, exportación CSV/Excel, actas PDF y revisión de auditoría.</li>
+            <li><strong><code>ADMIN_PAE</code>:</strong> Control total (cupos, rebalanceo, agregar/retirar estudiantes, excepciones, calendario/anomalías, publicación oficial y sincronización).</li>
+          </ul>
+        </li>
+      </ol>
+      <h3>Cómo ingresar</h3>
+      <ul>
+        <li>Si eres administrador (<code>panel_admin</code>), al entrar a MiRice verás la pestaña <strong>🍽️ PAE</strong> junto a <strong>Orientador RICE</strong> y entrarás directo.</li>
+        <li>También puedes ingresar directamente a <strong>https://liceohuara.mirice.cl/pae</strong> con tu RUT y clave de funcionario MiRice.</li>
+      </ul>
+    </section>
+
+    <section class="inst-card">
+      <h2>2. Semáforo de Balance Presupuestario (284 / 40 / 244)</h2>
+      <ul>
+        <li><strong>Cupos Totales 2027:</strong> 284 (editable por <code>ADMIN_PAE</code>).</li>
+        <li><strong>Reserva Fija NT1 + NT2:</strong> 40 (fuera del ranking).</li>
+        <li><strong>Bolsa Distribuible (1º Básico a 4º Medio):</strong> 244.</li>
+      </ul>
+      <p style="font-size:0.9rem;">
+        <span class="inst-badge inst-verde">Verde (CUADRADO)</span> Suma exacta igual a 244 &nbsp;
+        <span class="inst-badge inst-ambar">Ámbar (Faltan X)</span> Sobran cupos por repartir (&lt; 244) &nbsp;
+        <span class="inst-badge inst-rojo">Rojo (Exceso +X)</span> Excede 244: permite simular en Borrador, pero bloquea publicar Nómina Oficial.
+      </p>
+    </section>
+
+    <section class="inst-card">
+      <h2>3. Uso de cada Pestaña</h2>
+      <h3>📋 Nóminas y Búsqueda</h3>
+      <ul>
+        <li><strong>Tarjetas de curso cliqueables:</strong> Haz clic en cualquier curso para filtrar la tabla; vuelve a hacer clic para ver todos.</li>
+        <li><strong>Edición rápida de cupos (<code>ADMIN_PAE</code>):</strong> Usa los botones <strong>-</strong> y <strong>+</strong> o edita el número dentro de la tarjeta para recalcular Seleccionados, Lista de Espera y el Semáforo al instante.</li>
+        <li><strong>Botón Ficha:</strong> Muestra el desglose mensual (<code>Julio</code> a <code>Nov-Dic</code>) y los Casos E resueltos (regla <em>Manda Lirmi</em>).</li>
+        <li><strong>Botón + Agregar Estudiante (<code>ADMIN_PAE</code>):</strong> Valida el RUN chileno. Si el curso está lleno o el entrante tiene menor prioridad que el de corte, abre el <strong>Modal de Conflicto de Cupo</strong> con 4 resoluciones: Reemplazar al de corte, Ampliar cupo (+1), Forzar Excepción Directiva (causal y motivo obligatorios) o Ingresar a Lista de Espera.</li>
+      </ul>
+      <h3>📊 Cupos y Presupuesto</h3>
+      <ul>
+        <li>Configura parámetros globales (tope de inasistencias 2º–5ºB, índice mínimo 6ºB–4ºM, modo <em>Borrador</em> u <em>Oficial</em>).</li>
+        <li><strong>Asistente de Rebalanceo Automático:</strong> Permite absorber la brecha de 1º Básico (33–35 cupos frente a 11 egresados de 4º Medio 2026) con <em>Vista Previa</em> antes de aplicar.</li>
+      </ul>
+      <h3>📅 Calendario y Cuadre</h3>
+      <ul>
+        <li>Precargado con los 77 días hábiles del 2º semestre 2026. Registra bloqueos (Feriado, Sin Clases, Suspensión) y anomalías operativas (Corte de Luz, Corte de Agua, Reducción de Jornada, Salida Anticipada) con recálculo automático del ranking.</li>
+      </ul>
+      <h3>📥 Importar / Exportar / Actas, 🛡️ Auditoría y 🔄 Sync</h3>
+      <ul>
+        <li>Descarga nómina en CSV/Excel UTF-8, imprime Actas PDF (<code>Ctrl + P</code>), revisa la bitácora inmutable y exporta/importa respaldos firmados <code>.pae-sync.json</code> con opción de Rollback.</li>
+      </ul>
+    </section>
+
+    <section class="inst-card">
+      <h2>4. Aclaración sobre RUTs y Fichas Mensuales</h2>
+      <ul>
+        <li><strong>2º a 5º Básico 2027 (Criterio Lirmi):</strong> Se evalúan por menor inasistencia Lirmi y no por almuerzos JUNAEB, por lo que su ficha no tiene tabla mensual <code>D/A/B/C</code>. Sus RUTs fueron completados desde las nóminas de matrícula 2026; los pocos casos sin coincidencia muestran <code>—</code> hasta ser actualizados.</li>
+        <li><strong>1º Básico 2027:</strong> Inicia con 34 cupos reservados y 0 alumnos hasta cargar la nómina de nuevos matriculados 2027.</li>
+        <li><strong>Retirados y No Beneficiarios 2026:</strong> Figuran en el historial sin desglose mensual por estar excluidos de la evaluación regular.</li>
+      </ul>
+    </section>
+  </main>
+</body>
+</html>
