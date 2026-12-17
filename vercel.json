@@ -20,7 +20,7 @@
     },
     {
       "source": "/api/pae/(.*)",
-      "destination": "/api/pae?ruta=$1"
+      "destination": "/api/clave?pae_ruta=$1"
     }
   ],
   "headers": [

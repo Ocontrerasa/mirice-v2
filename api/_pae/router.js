@@ -1,20 +1,26 @@
 /**
  * MIRICE PAE JUNAEB 2027 — ROUTER API CONSOLIDADO (/api/pae/*)
- * Consolidado en un único entrypoint Serverless para respetar la cuota de
- * funciones de Vercel y mantener 100% aislado el módulo PAE.
+ * Vive en api/_pae/router.js para no consumir una Serverless Function adicional
+ * en Vercel Hobby (límite de 12 funciones). Invocado desde api/clave.js vía
+ * rewrite en vercel.json (/api/pae/(.*) -> /api/clave?pae_ruta=$1).
  */
 
-const { db, cuerpoDe, normalizarRut, rutValido } = require('./_comun');
-const { deterministicUuid, normalizeText, computeAllCourseRankings } = require('./_pae/calc');
-const { requirePaeRole, requireMiRiceAdmin, logPaeAudit } = require('./_pae/auth');
-const { handleSync } = require('./_pae/sync');
+const { db, cuerpoDe, normalizarRut, rutValido } = require('../_comun');
+const { deterministicUuid, normalizeText, computeAllCourseRankings } = require('./calc');
+const { requirePaeRole, requireMiRiceAdmin, logPaeAudit } = require('./auth');
+const { handleSync } = require('./sync');
 
 const VALID_PAE_ROLES = ['SIN_ACCESO', 'CONSULTA_INSPECTORIA', 'DIRECCION_UTP', 'ADMIN_PAE'];
 
 function getRoute(req) {
-  if (req.query && req.query.ruta) {
-    return String(req.query.ruta).replace(/^\/+|\/+$/g, '');
+  if (req.query && req.query.pae_ruta !== undefined) {
+    return String(req.query.pae_ruta).replace(/^\/+|\/+$/g, '');
   }
+  try {
+    const u = new URL(req.url, 'http://interno');
+    const q = u.searchParams.get('pae_ruta');
+    if (q !== null) return String(q).replace(/^\/+|\/+$/g, '');
+  } catch (e) {}
   const urlPath = String(req.url || '').split('?')[0];
   return urlPath.replace(/^\/api\/pae\/?/, '').replace(/^\/+|\/+$/g, '');
 }
@@ -51,7 +57,6 @@ module.exports = async function handler(req, res) {
   const route = getRoute(req);
 
   try {
-    // 1. Verificación de identidad y permiso PAE
     if (route === 'me' && req.method === 'GET') {
       const auth = await requirePaeRole(req, 'CONSULTA_INSPECTORIA');
       if (!auth.ok) return res.status(auth.status).json({ error: auth.error, pae_role: auth.pae_role || 'SIN_ACCESO' });
@@ -63,7 +68,6 @@ module.exports = async function handler(req, res) {
       });
     }
 
-    // 2. Gestión de permisos PAE desde Ventana Admin de MiRice
     if (route === 'permisos') {
       const adminAuth = await requireMiRiceAdmin(req);
       if (!adminAuth.ok) return res.status(adminAuth.status).json({ error: adminAuth.error });
@@ -146,14 +150,12 @@ module.exports = async function handler(req, res) {
       }
     }
 
-    // 3. Sincronización Local <-> Remoto (exclusivo ADMIN_PAE)
     if (route.startsWith('sync/')) {
       const auth = await requirePaeRole(req, 'ADMIN_PAE');
       if (!auth.ok) return res.status(auth.status).json({ error: auth.error });
       return await handleSync(req, res, route.slice('sync/'.length), auth);
     }
 
-    // 4. Dashboard completo (CONSULTA_INSPECTORIA+)
     if (route === 'dashboard' && req.method === 'GET') {
       const auth = await requirePaeRole(req, 'CONSULTA_INSPECTORIA');
       if (!auth.ok) return res.status(auth.status).json({ error: auth.error });
@@ -186,7 +188,6 @@ module.exports = async function handler(req, res) {
       });
     }
 
-    // 5. Actualizar configuración presupuestaria / parámetros / publicación (ADMIN_PAE)
     if (route === 'config' && req.method === 'PATCH') {
       const auth = await requirePaeRole(req, 'ADMIN_PAE');
       if (!auth.ok) return res.status(auth.status).json({ error: auth.error });
@@ -254,7 +255,6 @@ module.exports = async function handler(req, res) {
       return res.status(200).json({ estado: 'ok', config: patch });
     }
 
-    // 6. Actualizar cupos por curso y asistente de rebalanceo automático (ADMIN_PAE)
     if (route === 'quotas' && req.method === 'PATCH') {
       const auth = await requirePaeRole(req, 'ADMIN_PAE');
       if (!auth.ok) return res.status(auth.status).json({ error: auth.error });
@@ -276,12 +276,10 @@ module.exports = async function handler(req, res) {
         const otherQuotas = state.quotas.filter((q) => q.code !== '1B');
         const { evaluated } = computeAllCourseRankings(state);
 
-        // Calcular propuesta según estrategia
         const proposal = new Map();
         proposal.set('1B', firstQuota);
 
         if (body.rebalance_strategy === 'MERITOCRACIA') {
-          // Peso por cantidad de alumnos con buen desempeño / sin exceso de faltas
           let totalWeight = 0;
           const weights = new Map();
           for (const q of otherQuotas) {
@@ -303,7 +301,6 @@ module.exports = async function handler(req, res) {
             assigned += val;
           });
         } else {
-          // PROPORCIONAL por matrícula / demanda base
           const totalBase = otherQuotas.reduce((acc, q) => acc + Math.max(1, Number(q.applicants_in_base || q.initial_demand || 1)), 0);
           let assigned = 0;
           otherQuotas.forEach((q, idx) => {
@@ -370,7 +367,6 @@ module.exports = async function handler(req, res) {
       return res.status(200).json({ estado: 'ok' });
     }
 
-    // 7. Gestión manual de estudiantes + Modal de Conflicto de Cupo (ADMIN_PAE)
     if (route === 'students') {
       const auth = await requirePaeRole(req, 'ADMIN_PAE');
       if (!auth.ok) return res.status(auth.status).json({ error: auth.error });
@@ -410,7 +406,6 @@ module.exports = async function handler(req, res) {
         const zeroAbsences = tramo === 'LIRMI_2B_5B' && injAno === 0 && Number(body.tot_ano || 0) === 0;
         const incomingIndice = Number(body.indice || 0);
 
-        // Verificar si hay conflicto de cupo o desplazamiento de prioridad
         const lowerPriorityThanCutoff =
           cutoffStudent &&
           ((tramo === 'LIRMI_2B_5B' && !zeroAbsences && injAno > cutoffStudent.inj_ano) ||
@@ -480,7 +475,6 @@ module.exports = async function handler(req, res) {
           body: newStudent,
         });
 
-        // Aplicar resolución de conflicto si corresponde
         if (body.resolution) {
           const resType = body.resolution.type;
           if (resType === 'AMPLIAR_CUPO' && quotaObj) {
@@ -594,7 +588,6 @@ module.exports = async function handler(req, res) {
       }
     }
 
-    // 8. Calendario escolar y anomalías operativas (ADMIN_PAE)
     if (route === 'calendar') {
       const auth = await requirePaeRole(req, 'ADMIN_PAE');
       if (!auth.ok) return res.status(auth.status).json({ error: auth.error });
@@ -642,7 +635,11 @@ module.exports = async function handler(req, res) {
       }
 
       if (req.method === 'DELETE') {
-        const id = String((req.query && req.query.id) || '').trim();
+        let id = '';
+        try {
+          id = new URL(req.url, 'http://interno').searchParams.get('id') || '';
+        } catch (e) {}
+        if (!id && req.query && req.query.id) id = String(req.query.id).trim();
         if (!id) return res.status(400).json({ error: 'id_requerido' });
         await db(`pae_calendar_anomalies?id=eq.${encodeURIComponent(id)}`, {
           method: 'PATCH',
@@ -661,7 +658,6 @@ module.exports = async function handler(req, res) {
       }
     }
 
-    // 9. Importador de planillas Lirmi/JUNAEB (ADMIN_PAE)
     if (route === 'import' && req.method === 'POST') {
       const auth = await requirePaeRole(req, 'ADMIN_PAE');
       if (!auth.ok) return res.status(auth.status).json({ error: auth.error });
@@ -720,7 +716,6 @@ module.exports = async function handler(req, res) {
       return res.status(200).json({ estado: 'ok', imported: mappedRows.length });
     }
 
-    // 10. Bitácora de auditoría (DIRECCION_UTP+)
     if (route === 'audit' && req.method === 'GET') {
       const auth = await requirePaeRole(req, 'DIRECCION_UTP');
       if (!auth.ok) return res.status(auth.status).json({ error: auth.error });

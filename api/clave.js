@@ -224,6 +224,14 @@ async function manejarReseteoAdmin(req, res) {
 module.exports = async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
 
+  let paeRuta = null;
+  try {
+    paeRuta = new URL(req.url, 'http://interno').searchParams.get('pae_ruta');
+  } catch (e) {}
+  if (paeRuta !== null) {
+    return require('./_pae/router')(req, res);
+  }
+
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'metodo_no_permitido' });
   }
