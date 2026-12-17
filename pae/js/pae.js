@@ -48,6 +48,13 @@
         const parsed = JSON.parse(adminSes);
         if (parsed && parsed.token) return parsed.token;
       }
+      const activeSes = localStorage.getItem('mirice_active_session');
+      if (activeSes) {
+        const parsed = JSON.parse(activeSes);
+        if (parsed && parsed.token) return parsed.token;
+      }
+      const sesTok = sessionStorage.getItem('mirice_token');
+      if (sesTok) return sesTok;
     } catch (e) {}
     return '';
   }

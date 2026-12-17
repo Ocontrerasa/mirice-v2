@@ -916,11 +916,19 @@ document.addEventListener('DOMContentLoaded', () => {
 
         <!-- SECCIÓN 2: RICE -->
         <div id="est-rice" class="role-view-section">
-          <div style="background: var(--bg-card); padding: 20px; border-radius: var(--radius-md); border: 1px solid var(--border-card); margin-bottom: 8px;">
-            <h3 style="color: var(--primary); font-size: 1.25rem; font-weight: 700; margin-bottom: 6px;">📖 Conoce tu Reglamento (RICE 2026)</h3>
-            <p style="color: var(--text-muted); font-size: 0.85rem; line-height: 1.4;">
-              El Reglamento Interno de Convivencia Educativa del Liceo de Huara establece tus derechos, deberes y la forma en que resolvemos los problemas para asegurar un espacio educativo respetuoso y centrado en las personas.
+          <div style="background: linear-gradient(135deg, #047857 0%, #065f46 100%); color: white; padding: 20px; border-radius: var(--radius-md); margin-bottom: 12px; box-shadow: 0 6px 18px rgba(4,120,87,0.18);">
+            <h3 style="color: #ffffff; font-size: 1.25rem; font-weight: 800; margin-bottom: 6px;">📖 Conoce tu Reglamento (RICE 2026)</h3>
+            <p style="color: rgba(255,255,255,0.92); font-size: 0.85rem; line-height: 1.45; margin-bottom: 14px;">
+              Explora los 18 Títulos, 72 Artículos y los 26 Protocolos oficiales con buscador instantáneo, asistente "¿Qué ocurrió?" y accesos rápidos para estudiantes.
             </p>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <a href="reglamento.html?rol=estudiante" style="background:#ffffff; color:#047857; text-decoration:none; padding:9px 16px; border-radius:50px; font-size:0.84rem; font-weight:800; display:inline-flex; align-items:center; gap:6px; box-shadow:0 3px 10px rgba(0,0,0,0.15);">
+                ✨ Abrir RICE Interactivo Completo
+              </a>
+              <a href="reglamento.html?rol=estudiante&vista=express" style="background:rgba(255,255,255,0.18); color:#ffffff; border:1px solid rgba(255,255,255,0.45); text-decoration:none; padding:9px 14px; border-radius:50px; font-size:0.82rem; font-weight:700; display:inline-flex; align-items:center; gap:6px;">
+                ⚡ Normas Express (Celular, Atrasos, Derechos)
+              </a>
+            </div>
           </div>
 
           <!-- 1. Tipificación de Faltas -->
@@ -1047,11 +1055,11 @@ document.addEventListener('DOMContentLoaded', () => {
               <p style="font-size: 0.8rem; opacity:0.9; margin:0;">Reglamento RICE General y Orientaciones de Educación Parvularia 2026</p>
             </div>
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <a href="reglamento.html?rol=apoderado" style="background:#f59e0b; color:#0f172a; text-decoration:none; padding:8px 14px; font-size:0.8rem; font-weight:800; border-radius:var(--radius-sm); display:inline-flex; align-items:center; gap:6px; box-shadow:0 3px 10px rgba(0,0,0,0.16);">
+                ✨ RICE Interactivo (HTML)
+              </a>
               <a href="fuentes/RICE%20LICEO%20DE%20HUARA%202026.pdf" target="_blank" style="background:white; color:#047857; text-decoration:none; padding:8px 14px; font-size:0.8rem; font-weight:700; border-radius:var(--radius-sm); display:inline-flex; align-items:center; gap:6px;">
                 📥 RICE Oficial (PDF)
-              </a>
-              <a href="docs/REGLAMENTO_INTERNO_RICE_HUARA_2026_COMPLETO.md" target="_blank" style="background:rgba(255,255,255,0.2); color:white; border:1px solid rgba(255,255,255,0.4); text-decoration:none; padding:8px 12px; font-size:0.8rem; font-weight:700; border-radius:var(--radius-sm); display:inline-flex; align-items:center; gap:6px;">
-                📄 Texto (.md)
               </a>
             </div>
           </div>
@@ -1247,6 +1255,7 @@ document.addEventListener('DOMContentLoaded', () => {
           <button class="tab-btn" data-tab="fun-mis-bitacoras"><span class="tab-icon">📑</span>Mis Reportes</button>
           <button class="tab-btn" data-tab="fun-protocolos"><span class="tab-icon">⚖️</span>Protocolos</button>
           <button class="tab-btn" data-tab="fun-asistente"><span class="tab-icon">👨‍🏫</span>Orientador RICE</button>
+          ${userData.panel_admin ? `<a href="/pae" class="tab-btn" style="text-decoration:none;"><span class="tab-icon">🍽️</span>PAE</a>` : ''}
         </div>
       `;
 
@@ -1287,11 +1296,11 @@ document.addEventListener('DOMContentLoaded', () => {
             ${(typeof window.generarHtmlTermometroClima === 'function') ? window.generarHtmlTermometroClima('funcionario', userData.rut_limpio) : ''}
 
             <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:10px;">
+              <a href="reglamento.html?rol=funcionario" class="btn-primary" style="display:inline-flex; align-items:center; gap:8px; text-decoration:none; padding:8px 14px; font-size:0.8rem; font-weight:800; border-radius:var(--radius-sm); width:auto; margin-top:0; background:linear-gradient(135deg, #b45309 0%, #d97706 100%);">
+                ✨ Abrir RICE Interactivo (26 Protocolos + Checklist)
+              </a>
               <a href="fuentes/RICE%20LICEO%20DE%20HUARA%202026.pdf" download class="btn-primary" style="display:inline-flex; align-items:center; gap:8px; text-decoration:none; padding:8px 14px; font-size:0.8rem; font-weight:bold; border-radius:var(--radius-sm); width:auto; margin-top:0;">
                 📥 Descargar RICE Completo (PDF)
-              </a>
-              <a href="docs/REGLAMENTO_INTERNO_RICE_HUARA_2026_COMPLETO.md" download="RICE_2026_Liceo_Huara.md" style="display:inline-flex; align-items:center; gap:6px; background:#f1f5f9; color:#334155; border:1px solid #cbd5e1; text-decoration:none; padding:8px 14px; font-size:0.8rem; font-weight:bold; border-radius:var(--radius-sm); font-family:inherit;">
-                📄 Descargar Texto (Markdown)
               </a>
             </div>
           </div>
@@ -1557,6 +1566,15 @@ document.addEventListener('DOMContentLoaded', () => {
         </div>
 
         <div id="fun-protocolos" class="role-view-section">
+          <div style="background:linear-gradient(135deg, #047857 0%, #065f46 100%); color:white; padding:16px 18px; border-radius:var(--radius-md); margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+            <div>
+              <strong style="font-size:0.96rem; display:block;">🚨 ¿Necesitas los 26 Protocolos con Checklist Paso a Paso?</strong>
+              <span style="font-size:0.8rem; opacity:0.92;">Abre el RICE Interactivo completo con asistente "¿Qué ocurrió?", plazos 24h y buscador instantáneo.</span>
+            </div>
+            <a href="reglamento.html?rol=funcionario" style="background:#ffffff; color:#047857; text-decoration:none; padding:9px 16px; border-radius:50px; font-size:0.82rem; font-weight:800; white-space:nowrap;">
+              ✨ Abrir RICE Interactivo →
+            </a>
+          </div>
           ${obtenerProtocolExplorerHtml('fun')}
         </div>
 
