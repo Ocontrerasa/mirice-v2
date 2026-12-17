@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SIGE-PAE JUNAEB 2027 • Liceo de Huara</title>
+  <link rel="icon" type="image/png" href="/assets/branding/Logo oficial de toda la plataforma y proyecto.png">
+  <link rel="stylesheet" href="/pae/css/pae.css?v=1.0.0">
+</head>
+<body>
+  <!-- 1. Pantalla de Login Interno (si no hay sesión activa) -->
+  <div id="pae-login-view" class="pae-center-screen" style="display:none;">
+    <div class="pae-card-auth">
+      <div style="margin-bottom:10px;"><a href="/" style="font-size:0.82rem; color:#0f3d3e; font-weight:700; text-decoration:none;">← Volver a MiRice</a></div>
+      <h1 style="margin:0 0 6px; font-size:1.35rem; color:#0f3d3e;">🍽️ SIGE-PAE JUNAEB 2027</h1>
+      <p style="margin:0 0 18px; font-size:0.85rem; color:#475569;">Acceso exclusivo para funcionarios autorizados del Liceo de Huara.</p>
+      <div id="pae-login-err" style="display:none; background:#fee2e2; color:#b91c1c; padding:9px 12px; border-radius:8px; font-size:0.84rem; margin-bottom:12px;"></div>
+      <form id="pae-login-form" style="display:flex; flex-direction:column; gap:12px;">
+        <div>
+          <label style="font-size:0.82rem; font-weight:700; display:block; margin-bottom:4px;">RUT Funcionario</label>
+          <input type="text" id="pae-rut" class="pae-input" style="width:100%;" placeholder="12.345.678-9" required>
+        </div>
+        <div>
+          <label style="font-size:0.82rem; font-weight:700; display:block; margin-bottom:4px;">Contraseña MiRice</label>
+          <input type="password" id="pae-clave" class="pae-input" style="width:100%;" placeholder="••••" required>
+        </div>
+        <button type="submit" class="pae-btn" style="padding:11px;">Ingresar al Módulo PAE</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- 2. Pantalla 403 Acceso Restringido -->
+  <div id="pae-403-view" class="pae-center-screen" style="display:none;">
+    <div class="pae-card-auth" style="text-align:center;">
+      <div style="font-size:2.6rem;">🔒</div>
+      <h1 style="margin:8px 0; font-size:1.35rem; color:#b91c1c;">403 — Acceso Restringido</h1>
+      <p style="font-size:0.88rem; color:#475569; margin-bottom:18px;">
+        Tu cuenta no cuenta con permiso asignado para acceder al Módulo SIGE-PAE JUNAEB 2027. Solicita autorización a Dirección / Superadministrador de MiRice.
+      </p>
+      <div style="display:flex; gap:10px; justify-content:center;">
+        <a href="/" class="pae-btn outline" style="text-decoration:none;">Ir a MiRice</a>
+        <button type="button" id="pae-403-logout" class="pae-btn sec">Cerrar Sesión</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. Aplicación Principal PAE -->
+  <div id="pae-app-view" style="display:none;">
+    <header class="pae-topbar no-print">
+      <div class="pae-topbar-row">
+        <div>
+          <div style="font-weight:800; font-size:1.05rem;">🍽️ SIGE-PAE JUNAEB 2027 — Liceo de Huara</div>
+          <div id="pae-user-badge" style="font-size:0.78rem; opacity:0.88;"></div>
+        </div>
+        <div id="pae-semaphore" class="pae-semaphore verde">Cargando balance...</div>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <button type="button" id="pae-btn-refresh" class="pae-btn" style="background:rgba(255,255,255,0.18);">↻ Recalcular</button>
+          <button type="button" id="pae-btn-logout" class="pae-btn danger">Salir</button>
+        </div>
+      </div>
+      <nav class="pae-nav" id="pae-nav-tabs">
+        <button type="button" class="pae-tab-btn active" data-tab="nominas">📋 Nóminas y Búsqueda</button>
+        <button type="button" class="pae-tab-btn" data-tab="dashboard" data-min-role="DIRECCION_UTP">📊 Cupos y Presupuesto</button>
+        <button type="button" class="pae-tab-btn" data-tab="calendario" data-min-role="ADMIN_PAE">📅 Calendario y Cuadre</button>
+        <button type="button" class="pae-tab-btn" data-tab="import-export" data-min-role="DIRECCION_UTP">📥 Importar / Exportar / Actas</button>
+        <button type="button" class="pae-tab-btn" data-tab="auditoria" data-min-role="DIRECCION_UTP">🛡️ Auditoría</button>
+        <button type="button" class="pae-tab-btn" data-tab="sync" data-min-role="ADMIN_PAE">🔄 Sync Local ↔ Remoto</button>
+      </nav>
+    </header>
+
+    <main class="pae-main">
+      <!-- TAB: NÓMINAS Y BÚSQUEDA -->
+      <section id="tab-nominas" class="pae-tab-panel">
+        <div class="pae-panel no-print" style="display:flex; gap:10px; flex-wrap:wrap; align-items:center; justify-content:space-between;">
+          <div style="display:flex; gap:8px; flex-wrap:wrap; flex:1;">
+            <input type="text" id="pae-search" class="pae-input" style="min-width:240px; flex:1;" placeholder="Buscar estudiante por nombre o RUN (sin tildes)...">
+            <select id="pae-filter-course" class="pae-select">
+              <option value="">Todos los cursos 2027</option>
+            </select>
+            <select id="pae-subtab" class="pae-select">
+              <option value="SELECCIONADO">Seleccionados 2027</option>
+              <option value="LISTA_ESPERA">Lista de Espera 2027</option>
+              <option value="HISTORICO">Base Histórica / Egresados / Retirados 2026</option>
+              <option value="NO_BENEFICIARIO">No Beneficiarios 2026</option>
+            </select>
+          </div>
+          <button type="button" id="pae-btn-add-student" class="pae-btn" data-min-role="ADMIN_PAE">+ Agregar Estudiante</button>
+        </div>
+
+        <div id="pae-course-cards" class="pae-kpis no-print"></div>
+
+        <div class="pae-panel">
+          <div class="pae-table-wrap" style="max-height:560px;">
+            <table class="pae-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Curso 2027</th>
+                  <th>RUN</th>
+                  <th>Estudiante</th>
+                  <th>Tramo / Criterio</th>
+                  <th>Métrica (Faltas / Índice)</th>
+                  <th>Estado / Prioridad</th>
+                  <th class="no-print">Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="pae-students-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: DASHBOARD Y CUPOS -->
+      <section id="tab-dashboard" class="pae-tab-panel" style="display:none;">
+        <div id="pae-kpi-cards" class="pae-kpis"></div>
+
+        <div class="pae-grid-2">
+          <div class="pae-panel">
+            <h3 style="margin-top:0;">🎛️ Parámetros Globales y Publicación</h3>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+              <div>
+                <label style="font-size:0.78rem; font-weight:700;">Cupos Totales</label>
+                <input type="number" id="cfg-total" class="pae-input" style="width:100%;">
+              </div>
+              <div>
+                <label style="font-size:0.78rem; font-weight:700;">Reserva NT1 + NT2</label>
+                <input type="number" id="cfg-nt" class="pae-input" style="width:100%;">
+              </div>
+              <div>
+                <label style="font-size:0.78rem; font-weight:700;">Cupos 1º Básico 2027</label>
+                <input type="number" id="cfg-1b" class="pae-input" style="width:100%;">
+              </div>
+              <div>
+                <label style="font-size:0.78rem; font-weight:700;">Tope Inasist. 2º–5ºB</label>
+                <input type="number" id="cfg-max-inj" class="pae-input" style="width:100%;">
+              </div>
+              <div>
+                <label style="font-size:0.78rem; font-weight:700;">Índice Mín. 6ºB–4ºM</label>
+                <input type="number" step="0.5" id="cfg-min-idx" class="pae-input" style="width:100%;">
+              </div>
+              <div>
+                <label style="font-size:0.78rem; font-weight:700;">Modo Publicación</label>
+                <select id="cfg-mode" class="pae-select" style="width:100%;">
+                  <option value="BORRADOR">Modo Simulación (Borrador)</option>
+                  <option value="OFICIAL">Nómina Oficial Publicada</option>
+                </select>
+              </div>
+            </div>
+            <div style="margin-top:12px; display:flex; gap:8px; flex-wrap:wrap;">
+              <button type="button" id="btn-save-config" class="pae-btn" data-min-role="ADMIN_PAE">Guardar Parámetros</button>
+            </div>
+          </div>
+
+          <div class="pae-panel">
+            <h3 style="margin-top:0;">⚖️ Asistente de Rebalanceo Automático</h3>
+            <p style="font-size:0.84rem; color:#475569;">Absorbe la brecha de 1º Básico (33–35 cupos frente a 11 egresados de 4ºM) manteniendo la suma en 244.</p>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <select id="rebalance-strategy" class="pae-select">
+                <option value="MERITOCRACIA">Por Piso de Meritocracia / Faltas</option>
+                <option value="PROPORCIONAL">Proporcional por Matrícula Base</option>
+              </select>
+              <button type="button" id="btn-rebalance-preview" class="pae-btn warn" data-min-role="ADMIN_PAE">Vista Previa</button>
+              <button type="button" id="btn-rebalance-apply" class="pae-btn" data-min-role="ADMIN_PAE" style="display:none;">Aplicar Rebalanceo</button>
+            </div>
+            <div id="rebalance-preview-box" style="margin-top:10px; font-size:0.82rem;"></div>
+          </div>
+        </div>
+
+        <div class="pae-panel">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <h3 style="margin:0;">📊 Distribución de Cupos por Curso 2027</h3>
+            <button type="button" id="btn-save-quotas" class="pae-btn" data-min-role="ADMIN_PAE">Guardar Cupos Editados</button>
+          </div>
+          <div class="pae-table-wrap">
+            <table class="pae-table">
+              <thead>
+                <tr>
+                  <th>Código</th>
+                  <th>Curso 2027</th>
+                  <th>Origen 2026</th>
+                  <th>Criterio</th>
+                  <th>Postulantes</th>
+                  <th>Cupo Asignado</th>
+                  <th>Seleccionados</th>
+                  <th>Lista Espera</th>
+                </tr>
+              </thead>
+              <tbody id="pae-quotas-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: CALENDARIO Y ANOMALÍAS -->
+      <section id="tab-calendario" class="pae-tab-panel" style="display:none;">
+        <div class="pae-grid-2">
+          <div class="pae-panel">
+            <h3 style="margin-top:0;">📅 Registrar Bloqueo o Anomalía Operativa</h3>
+            <div style="display:flex; flex-direction:column; gap:10px;">
+              <select id="cal-kind" class="pae-select">
+                <option value="ANOMALIA_OPERATIVA">Anomalía Operativa</option>
+                <option value="BLOQUEO_CALENDARIO">Bloqueo de Calendario</option>
+              </select>
+              <select id="cal-type" class="pae-select">
+                <option value="CORTE_LUZ">Corte de Luz</option>
+                <option value="CORTE_AGUA">Corte de Agua / Falla Cocina</option>
+                <option value="REDUCCION_JORNADA">Reducción de Jornada</option>
+                <option value="SALIDA_ANTICIPADA">Salida Anticipada</option>
+                <option value="RACION_CONTINGENCIA">Colación Fría / Contingencia</option>
+                <option value="FERIADO">Feriado Legal</option>
+                <option value="SIN_CLASES">Día sin Clases</option>
+                <option value="SUSPENSION_CLASES">Suspensión de Clases</option>
+                <option value="OTRA_ANOMALIA">Otra Anomalía</option>
+              </select>
+              <div style="display:flex; gap:8px;">
+                <input type="date" id="cal-from" class="pae-input" style="flex:1;">
+                <input type="date" id="cal-to" class="pae-input" style="flex:1;">
+              </div>
+              <select id="cal-scope" class="pae-select">
+                <option value="GLOBAL">Alcance Global (todo el liceo)</option>
+                <option value="NIVEL">Por Nivel (Básica / Media)</option>
+                <option value="CURSOS">Cursos Específicos</option>
+              </select>
+              <input type="text" id="cal-targets" class="pae-input" placeholder="Si es Nivel/Cursos: ej. MEDIA o 6B,7B,1M">
+              <select id="cal-rule" class="pae-select">
+                <option value="ANULAR_PENALIZACION_CASO_C">Anular penalización Caso C (-2.0 pts)</option>
+                <option value="EXCLUIR_DENOMINADOR">Excluir día del denominador de hábiles</option>
+                <option value="SOLO_REGISTRO">Solo registro en bitácora</option>
+              </select>
+              <input type="text" id="cal-desc" class="pae-input" placeholder="Descripción breve / respaldo...">
+              <button type="button" id="btn-add-anomaly" class="pae-btn">Registrar y Recalcular Cuadre</button>
+            </div>
+          </div>
+
+          <div class="pae-panel">
+            <h3 style="margin-top:0;">📈 Eventos y Cuadre Automático (77 Días Base)</h3>
+            <div id="pae-anomalies-list" style="max-height:420px; overflow-y:auto;"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: IMPORTAR / EXPORTAR / ACTAS -->
+      <section id="tab-import-export" class="pae-tab-panel" style="display:none;">
+        <div class="pae-grid-2">
+          <div class="pae-panel">
+            <h3 style="margin-top:0;">📤 Exportador Oficial y Actas PDF</h3>
+            <p style="font-size:0.84rem; color:#475569;">Genera nómina oficial en Excel (CSV UTF-8 compatible) o imprime el Acta Oficial por curso.</p>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button type="button" id="btn-export-csv" class="pae-btn">Descargar Nómina CSV / Excel</button>
+              <button type="button" id="btn-print-acta" class="pae-btn sec">Imprimir Acta Oficial (PDF)</button>
+            </div>
+          </div>
+          <div class="pae-panel" data-min-role="ADMIN_PAE">
+            <h3 style="margin-top:0;">📥 Importador Rápido CSV (Lirmi / JUNAEB)</h3>
+            <p style="font-size:0.84rem; color:#475569;">Cabeceras sugeridas: <code>target_course_code,name,run,inj_ano,tot_ano,indice</code></p>
+            <input type="file" id="pae-import-file" accept=".csv" class="pae-input" style="width:100%; margin-bottom:10px;">
+            <button type="button" id="btn-import-csv" class="pae-btn warn">Procesar e Importar CSV</button>
+            <div id="import-status" style="margin-top:8px; font-size:0.84rem;"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: AUDITORÍA -->
+      <section id="tab-auditoria" class="pae-tab-panel" style="display:none;">
+        <div class="pae-panel">
+          <h3 style="margin-top:0;">🛡️ Bitácora Inmutable de Auditoría PAE</h3>
+          <div class="pae-table-wrap" style="max-height:500px;">
+            <table class="pae-table">
+              <thead>
+                <tr><th>Fecha</th><th>Actor</th><th>Acción</th><th>Entidad</th><th>Detalle</th></tr>
+              </thead>
+              <tbody id="pae-audit-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: SYNC LOCAL <-> REMOTO -->
+      <section id="tab-sync" class="pae-tab-panel" style="display:none;">
+        <div class="pae-panel">
+          <h3 style="margin-top:0;">🔄 Sincronización Segura Local ↔ Remoto</h3>
+          <p style="font-size:0.84rem; color:#475569;">Exclusivo <code>ADMIN_PAE</code>. Incluye Dry-Run, detección de conflictos, snapshot previo con Rollback y Plan B offline (<code>.pae-sync.json</code>).</p>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;">
+            <button type="button" id="btn-sync-export" class="pae-btn">⬇ Exportar Snapshot Firmado (.pae-sync.json)</button>
+            <input type="file" id="sync-file-input" accept=".json" class="pae-input">
+            <button type="button" id="btn-sync-diff" class="pae-btn warn">1. Verificar Diferencias (Dry-Run)</button>
+            <button type="button" id="btn-sync-push" class="pae-btn" style="display:none;">2. Aplicar Importación / Push</button>
+          </div>
+          <div id="sync-status-box" style="font-size:0.85rem; margin-bottom:14px;"></div>
+          <h4>Historial de Sincronizaciones y Rollback</h4>
+          <div id="sync-runs-list"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL: AGREGAR ESTUDIANTE -->
+  <div id="modal-add-student" class="pae-modal-backdrop">
+    <div class="pae-modal">
+      <h3 style="margin-top:0;">+ Agregar Estudiante Manual</h3>
+      <div style="display:flex; flex-direction:column; gap:10px;">
+        <input type="text" id="add-name" class="pae-input" placeholder="Nombre completo (Apellidos Nombres)">
+        <input type="text" id="add-run" class="pae-input" placeholder="RUN (ej: 25.123.456-7)">
+        <select id="add-course" class="pae-select"></select>
+        <div style="display:flex; gap:8px;">
+          <input type="number" id="add-inj" class="pae-input" style="flex:1;" placeholder="Inasistencias Injust. (2º–5ºB)" value="0">
+          <input type="number" step="0.1" id="add-idx" class="pae-input" style="flex:1;" placeholder="Índice Meritocracia (6ºB–4ºM)" value="80">
+        </div>
+        <div id="add-error" style="display:none; color:#b91c1c; font-size:0.84rem;"></div>
+        <div style="display:flex; gap:8px; justify-content:flex-end;">
+          <button type="button" id="btn-cancel-add" class="pae-btn sec">Cancelar</button>
+          <button type="button" id="btn-submit-add" class="pae-btn">Guardar Estudiante</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL INTELIGENTE DE CONFLICTO DE CUPO -->
+  <div id="modal-conflict" class="pae-modal-backdrop">
+    <div class="pae-modal">
+      <h3 style="margin-top:0; color:#b45309;">⚠️ Conflicto de Cupo / Alerta de Prioridad por Ranking</h3>
+      <div id="conflict-banner" style="background:#fef3c7; border-left:4px solid #d97706; padding:10px 12px; font-size:0.85rem; margin-bottom:10px;"></div>
+      <div id="conflict-compare" class="pae-compare"></div>
+      <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:12px;">
+        <input type="text" id="conflict-causal" class="pae-input" placeholder="Causal (obligatoria si fuerza excepción, ej: Vulnerabilidad Social)">
+        <input type="text" id="conflict-reason" class="pae-input" placeholder="Motivo / respaldo directivo...">
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+        <button type="button" data-resolve="REEMPLAZAR_CORTE" class="pae-btn warn">1. Reemplazar al de corte (baja a Espera #1)</button>
+        <button type="button" data-resolve="AMPLIAR_CUPO" class="pae-btn">2. Ampliar cupo del curso (+1)</button>
+        <button type="button" data-resolve="EXCEPCION_DIRECTIVA" class="pae-btn danger">3. Forzar Excepción Directiva</button>
+        <button type="button" data-resolve="LISTA_ESPERA" class="pae-btn sec">4. Ingresar a Lista de Espera</button>
+      </div>
+      <div style="margin-top:10px; text-align:right;">
+        <button type="button" id="btn-cancel-conflict" class="pae-btn outline">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL FICHA ESTUDIANTE -->
+  <div id="modal-ficha" class="pae-modal-backdrop">
+    <div class="pae-modal">
+      <h3 id="ficha-title" style="margin-top:0;">Ficha Estudiante</h3>
+      <div id="ficha-body" style="font-size:0.86rem;"></div>
+      <div style="margin-top:14px; text-align:right;">
+        <button type="button" id="btn-close-ficha" class="pae-btn sec">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <script defer src="/pae/js/pae.js?v=1.0.0"></script>
+</body>
+</html>

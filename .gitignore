@@ -9,3 +9,5 @@ mirice_completo.zip
 .env
 .env.local
 node_modules/
+pae-seed-data/
+*.pae-sync.json

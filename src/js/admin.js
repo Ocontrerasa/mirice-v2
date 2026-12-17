@@ -653,6 +653,24 @@ document.addEventListener('DOMContentLoaded', () => {
         </div>
       </div>
 
+      <!-- Módulo: Acceso Módulo PAE JUNAEB 2027 (exclusivo Superadmin) -->
+      <div class="admin-card" id="pae-permisos-card" style="background: var(--bg-card); padding: 24px; border-radius: var(--radius-md); border: 1px solid var(--border-card); animation: fadeIn 1.08s ease; display: flex; flex-direction: column; gap: 14px; margin-top: 20px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+          <div>
+            <h4 style="color: var(--primary); font-size: 1.15rem; font-weight: 700; margin: 0;">🍽️ Acceso Módulo PAE JUNAEB 2027</h4>
+            <p style="font-size: 0.84rem; color: var(--text-muted); line-height: 1.4; margin: 4px 0 0 0;">
+              Otorga o revoca acceso exclusivo al módulo <code>/pae</code> por funcionario. Por defecto todos tienen <strong>SIN_ACCESO</strong>. Cada cambio queda auditado en <code>pae_audit_logs</code>.
+            </p>
+          </div>
+          <button type="button" id="btn-recargar-permisos-pae" class="btn-primary" style="margin:0; padding:8px 14px; width:auto; font-size:0.82rem;">↻ Actualizar Lista</button>
+        </div>
+        <input type="text" id="filtro-funcionarios-pae" placeholder="Buscar funcionario por nombre o cargo..." style="width:100%; padding:9px 12px; border-radius:8px; border:1px solid var(--border-card); font-size:0.88rem;">
+        <div id="pae-permisos-status" style="display:none; padding:10px 14px; border-radius:8px; font-size:0.84rem;"></div>
+        <div id="pae-permisos-lista" style="max-height:320px; overflow-y:auto; border:1px solid var(--border-card); border-radius:8px; background:rgba(255,255,255,0.7);">
+          <div style="padding:14px; font-size:0.85rem; color:var(--text-muted);">Cargando nómina de funcionarios...</div>
+        </div>
+      </div>
+
       <!-- Módulo: Auditoría Normativa y Legal (Circular 781 / Ley 21.430) -->
       <div class="admin-card" style="background: var(--bg-card); padding: 24px; border-radius: var(--radius-md); border: 1px solid var(--border-card); animation: fadeIn 1.1s ease; display: flex; flex-direction: column; gap: 16px; margin-top: 20px;">
         <h4 style="color: var(--primary); font-size: 1.15rem; font-weight: 700; margin: 0;">🛡️ Auditoría Normativa & Cumplimiento Legal (Huara 2026)</h4>
@@ -1125,6 +1143,102 @@ document.addEventListener('DOMContentLoaded', () => {
         }
       });
     }
+
+    // --- Gestión de Acceso Módulo PAE JUNAEB 2027 ---
+    const listaPaeEl = document.getElementById('pae-permisos-lista');
+    const filtroPaeEl = document.getElementById('filtro-funcionarios-pae');
+    const statusPaeEl = document.getElementById('pae-permisos-status');
+    const btnRecargarPae = document.getElementById('btn-recargar-permisos-pae');
+    let funcionariosPaeCache = [];
+
+    function mostrarEstadoPae(msg, ok) {
+      if (!statusPaeEl) return;
+      statusPaeEl.style.display = 'block';
+      statusPaeEl.style.background = ok ? '#dcfce7' : '#fee2e2';
+      statusPaeEl.style.color = ok ? '#15803d' : '#b91c1c';
+      statusPaeEl.textContent = msg;
+    }
+
+    function renderListaPae(termino) {
+      if (!listaPaeEl) return;
+      const q = (termino || '').toLowerCase().trim();
+      const filtrados = funcionariosPaeCache.filter(f =>
+        !q || (f.nombre || '').toLowerCase().includes(q) || (f.cargo || '').toLowerCase().includes(q)
+      );
+      if (!filtrados.length) {
+        listaPaeEl.innerHTML = '<div style="padding:14px; font-size:0.85rem; color:var(--text-muted);">No hay funcionarios que coincidan con el filtro.</div>';
+        return;
+      }
+      listaPaeEl.innerHTML = filtrados.map(f => `
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; padding:10px 12px; border-bottom:1px solid var(--border-card); flex-wrap:wrap;">
+          <div style="min-width:190px; flex:1;">
+            <div style="font-weight:700; font-size:0.88rem; color:var(--text-main);">${escapeHtml(f.nombre)}</div>
+            <div style="font-size:0.76rem; color:var(--text-muted);">${escapeHtml(f.cargo || 'Funcionario')}${f.activo ? '' : ' • INACTIVO'}</div>
+          </div>
+          <div style="display:flex; gap:8px; align-items:center;">
+            <select data-persona-id="${escapeHtml(f.persona_id)}" class="pae-role-select" style="padding:6px 10px; border-radius:6px; border:1px solid var(--border-card); font-size:0.82rem; background:white;">
+              <option value="SIN_ACCESO" ${f.pae_role === 'SIN_ACCESO' ? 'selected' : ''}>SIN_ACCESO (Denegado)</option>
+              <option value="CONSULTA_INSPECTORIA" ${f.pae_role === 'CONSULTA_INSPECTORIA' ? 'selected' : ''}>CONSULTA_INSPECTORIA</option>
+              <option value="DIRECCION_UTP" ${f.pae_role === 'DIRECCION_UTP' ? 'selected' : ''}>DIRECCION_UTP</option>
+              <option value="ADMIN_PAE" ${f.pae_role === 'ADMIN_PAE' ? 'selected' : ''}>ADMIN_PAE</option>
+            </select>
+            <button type="button" data-save-pae="${escapeHtml(f.persona_id)}" class="btn-primary" style="margin:0; padding:6px 12px; width:auto; font-size:0.78rem; background:var(--primary); border-color:var(--primary);">Guardar</button>
+          </div>
+        </div>
+      `).join('');
+
+      listaPaeEl.querySelectorAll('[data-save-pae]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const pid = btn.getAttribute('data-save-pae');
+          const sel = listaPaeEl.querySelector(`select[data-persona-id="${pid}"]`);
+          if (!sel) return;
+          btn.disabled = true;
+          try {
+            const resp = await fetch('/api/pae/permisos', {
+              method: 'POST',
+              headers: Object.assign({ 'Content-Type': 'application/json' }, auth()),
+              body: JSON.stringify({ persona_id: pid, pae_role: sel.value }),
+            });
+            const data = await resp.json().catch(() => null);
+            if (resp.ok && data && data.estado === 'ok') {
+              const target = funcionariosPaeCache.find(x => x.persona_id === pid);
+              if (target) target.pae_role = data.rol_nuevo;
+              mostrarEstadoPae(`✅ Permiso PAE actualizado (${data.rol_anterior} → ${data.rol_nuevo}) y registrado en auditoría.`, true);
+            } else {
+              mostrarEstadoPae((data && data.error) || 'No se pudo guardar el permiso PAE.', false);
+            }
+          } catch (e) {
+            mostrarEstadoPae('Error de conexión al guardar permiso PAE.', false);
+          } finally {
+            btn.disabled = false;
+          }
+        });
+      });
+    }
+
+    async function cargarPermisosPae() {
+      if (!listaPaeEl) return;
+      try {
+        const resp = await fetch('/api/pae/permisos', { headers: auth() });
+        const data = await resp.json().catch(() => null);
+        if (resp.ok && data && Array.isArray(data.funcionarios)) {
+          funcionariosPaeCache = data.funcionarios;
+          renderListaPae(filtroPaeEl ? filtroPaeEl.value : '');
+        } else {
+          listaPaeEl.innerHTML = '<div style="padding:14px; font-size:0.84rem; color:#b91c1c;">No se pudo cargar la tabla de permisos PAE (verifique que esquema_pae.sql esté aplicado en Supabase).</div>';
+        }
+      } catch (e) {
+        listaPaeEl.innerHTML = '<div style="padding:14px; font-size:0.84rem; color:#b91c1c;">Error al consultar /api/pae/permisos.</div>';
+      }
+    }
+
+    if (filtroPaeEl) {
+      filtroPaeEl.addEventListener('input', () => renderListaPae(filtroPaeEl.value));
+    }
+    if (btnRecargarPae) {
+      btnRecargarPae.addEventListener('click', cargarPermisosPae);
+    }
+    cargarPermisosPae();
   }
 
   // 5. Generación y Visualización Editorial del Acta Imprimible

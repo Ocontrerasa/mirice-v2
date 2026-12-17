@@ -1,4 +1,7 @@
 {
+  "scripts": {
+    "seed-pae": "node scripts/seed-pae.js"
+  },
   "dependencies": {
     "xlsx": "^0.18.5",
     "web-push": "^3.6.7"

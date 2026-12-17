@@ -5,3 +5,7 @@ src/data/liceo_db.js
 fuentes/*.xlsx
 mirice_completo.zip
 *.zip
+pae-seed-data
+pae-docs
+scripts
+*.pae-sync.json
