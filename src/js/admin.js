@@ -1172,17 +1172,17 @@ document.addEventListener('DOMContentLoaded', () => {
       listaPaeEl.innerHTML = filtrados.map(f => `
         <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; padding:10px 12px; border-bottom:1px solid var(--border-card); flex-wrap:wrap;">
           <div style="min-width:190px; flex:1;">
-            <div style="font-weight:700; font-size:0.88rem; color:var(--text-main);">${escapeHtml(f.nombre)}</div>
-            <div style="font-size:0.76rem; color:var(--text-muted);">${escapeHtml(f.cargo || 'Funcionario')}${f.activo ? '' : ' • INACTIVO'}</div>
+            <div style="font-weight:700; font-size:0.88rem; color:var(--text-main);">${escaparHtml(f.nombre)}</div>
+            <div style="font-size:0.76rem; color:var(--text-muted);">${escaparHtml(f.cargo || 'Funcionario')}${f.activo ? '' : ' • INACTIVO'}</div>
           </div>
           <div style="display:flex; gap:8px; align-items:center;">
-            <select data-persona-id="${escapeHtml(f.persona_id)}" class="pae-role-select" style="padding:6px 10px; border-radius:6px; border:1px solid var(--border-card); font-size:0.82rem; background:white;">
+            <select data-persona-id="${escaparHtml(f.persona_id)}" class="pae-role-select" style="padding:6px 10px; border-radius:6px; border:1px solid var(--border-card); font-size:0.82rem; background:white;">
               <option value="SIN_ACCESO" ${f.pae_role === 'SIN_ACCESO' ? 'selected' : ''}>SIN_ACCESO (Denegado)</option>
               <option value="CONSULTA_INSPECTORIA" ${f.pae_role === 'CONSULTA_INSPECTORIA' ? 'selected' : ''}>CONSULTA_INSPECTORIA</option>
               <option value="DIRECCION_UTP" ${f.pae_role === 'DIRECCION_UTP' ? 'selected' : ''}>DIRECCION_UTP</option>
               <option value="ADMIN_PAE" ${f.pae_role === 'ADMIN_PAE' ? 'selected' : ''}>ADMIN_PAE</option>
             </select>
-            <button type="button" data-save-pae="${escapeHtml(f.persona_id)}" class="btn-primary" style="margin:0; padding:6px 12px; width:auto; font-size:0.78rem; background:var(--primary); border-color:var(--primary);">Guardar</button>
+            <button type="button" data-save-pae="${escaparHtml(f.persona_id)}" class="btn-primary" style="margin:0; padding:6px 12px; width:auto; font-size:0.78rem; background:var(--primary); border-color:var(--primary);">Guardar</button>
           </div>
         </div>
       `).join('');
