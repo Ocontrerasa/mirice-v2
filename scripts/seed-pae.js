@@ -36,9 +36,17 @@ function loadEnvFiles() {
 
 async function supabaseUpsert(baseUrl, serviceKey, table, rows, onConflict) {
   if (!rows.length) return;
+  const allKeys = Array.from(new Set(rows.flatMap((r) => Object.keys(r))));
+  const normalizedRows = rows.map((r) => {
+    const obj = {};
+    for (const k of allKeys) {
+      obj[k] = r[k] !== undefined ? r[k] : null;
+    }
+    return obj;
+  });
   const chunkSize = 150;
-  for (let i = 0; i < rows.length; i += chunkSize) {
-    const chunk = rows.slice(i, i + chunkSize);
+  for (let i = 0; i < normalizedRows.length; i += chunkSize) {
+    const chunk = normalizedRows.slice(i, i + chunkSize);
     const url = `${baseUrl.replace(/\/+$/, '')}/rest/v1/${table}${onConflict ? '?on_conflict=' + encodeURIComponent(onConflict) : ''}`;
     const res = await fetch(url, {
       method: 'POST',
@@ -306,20 +314,47 @@ async function main() {
   });
 
   const finalStudents = [...evaluated, ...nonEligible].map((s) => {
-    const clean = { ...s };
-    clean.selection_state = s.computed_selection;
-    clean.rank_position = s.computed_rank;
-    delete clean.computed_selection;
-    delete clean.computed_rank;
-    delete clean.computed_wait_rank;
-    delete clean.active_exception;
-    delete clean.effective_habiles;
-    delete clean.effective_aprov;
-    delete clean.effective_indice;
-    delete clean.effective_prioridad;
-    delete clean.effective_caso_c;
-    delete clean.excluded_days;
-    delete clean.annulled_caso_c_days;
+    const clean = {
+      id: s.id,
+      student_key: s.student_key,
+      run: s.run ?? null,
+      name: s.name,
+      name_norm: s.name_norm,
+      origin_course_2026: s.origin_course_2026 ?? null,
+      target_course_2027: s.target_course_2027 ?? null,
+      target_course_code: s.target_course_code ?? null,
+      section_division: s.section_division ?? null,
+      tramo: s.tramo,
+      status: s.status || 'Activo',
+      manual_entry: !!s.manual_entry,
+      zero_absences_priority: !!s.zero_absences_priority,
+      inj_ano: s.inj_ano ?? 0,
+      just_ano: s.just_ano ?? 0,
+      tot_ano: s.tot_ano ?? 0,
+      inj_s2: s.inj_s2 ?? 0,
+      just_s2: s.just_s2 ?? 0,
+      tot_s2: s.tot_s2 ?? 0,
+      alerta_continuidad: !!s.alerta_continuidad,
+      habiles: s.habiles ?? 77,
+      almuerzos: s.almuerzos ?? 0,
+      caso_d: s.caso_d ?? 0,
+      caso_a: s.caso_a ?? 0,
+      caso_b: s.caso_b ?? 0,
+      caso_c: s.caso_c ?? 0,
+      caso_e_orig: s.caso_e_orig ?? 0,
+      aprov: s.aprov ?? 0,
+      indice: s.indice ?? 0,
+      prioridad: s.prioridad ?? null,
+      per_month: s.per_month || {},
+      caso_e_resueltos: s.caso_e_resueltos || [],
+      notes: s.notes ?? '',
+      selection_state: s.computed_selection,
+      rank_position: s.computed_rank ?? null,
+      updated_at: s.updated_at,
+      version: s.version ?? 1,
+      source_env: s.source_env || 'REMOTE',
+      sync_state: s.sync_state || 'SYNCED',
+    };
     return clean;
   });
 
