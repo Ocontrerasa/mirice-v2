@@ -303,6 +303,7 @@
       tiene_hermanos_liceo: tieneHermanosChk.checked,
       hermanos_detalle: hermanosDetalle,
       rsh_tramo: document.getElementById('f_rsh_tramo').value,
+      ingreso_hogar_tramo: document.getElementById('f_ingreso_hogar').value,
       rsh_storage_path: state.uploadedRsh ? state.uploadedRsh.path : null,
       rsh_mime: state.uploadedRsh ? state.uploadedRsh.mime : null,
       rsh_size_bytes: state.uploadedRsh ? state.uploadedRsh.size : null,
@@ -335,11 +336,19 @@
 
       recFolio.textContent = data.folio;
       recMeta.innerHTML = '';
+      const ingresoLabels = {
+        SIN_INGRESOS: 'Sin ingresos',
+        MENOS_600K: 'Menos de $600.000',
+        '600K_1M': 'Entre $600.000 y $1.000.000',
+        '1M_2M': 'Entre $1.000.000 y $2.000.000',
+        MAS_2M: 'Más de $2.000.000',
+      };
       const items = [
         ['Estudiante', data.estudiante],
         ['Curso 2027', data.curso_2027 + (data.nuevo_sae ? ' (Nuevo SAE — pendiente de revisión)' : '')],
         ['Fecha y hora', fecha],
         ['Tramo RSH declarado', payload.rsh_tramo === 'NO_SABE' ? 'No lo sé / Sin RSH' : payload.rsh_tramo + '%'],
+        ['Ingreso promedio del hogar', ingresoLabels[payload.ingreso_hogar_tramo] || '—'],
         ['Cartola RSH adjunta', state.uploadedRsh ? 'Sí (' + state.uploadedRsh.name + ')' : 'No adjuntada'],
       ];
       for (const [k, v] of items) {

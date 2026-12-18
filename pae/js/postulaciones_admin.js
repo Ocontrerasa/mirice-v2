@@ -2,6 +2,13 @@
   'use strict';
 
   const TOKEN_KEY = 'mirice_pae_token';
+  const INGRESO_LABELS = {
+    SIN_INGRESOS: 'Sin ingresos',
+    MENOS_600K: 'Menos de $600.000',
+    '600K_1M': 'Entre $600.000 y $1.000.000',
+    '1M_2M': 'Entre $1.000.000 y $2.000.000',
+    MAS_2M: 'Más de $2.000.000',
+  };
   let allRows = [];
   let summary = null;
 
@@ -110,7 +117,7 @@
           <td style="font-family:Consolas,monospace;font-size:0.8rem;">${esc(r.rut_norm || '—')}</td>
           <td><b>${esc(r.nombre_efectivo || r.nombre_lirmi || '—')}</b>${r.alerta_alimentaria ? ' <span title="Alergia / Celiaquía" style="color:#dc2626;font-weight:700;">⚠️ Alergia</span>' : ''}</td>
           <td style="font-size:0.8rem;">${esc(r.apoderado_nombre_pae || '—')}<br><span style="color:#475569;">${esc(r.telefono_efectivo || '—')}</span></td>
-          <td><b>${esc(r.rsh_tramo ? (r.rsh_tramo === 'NO_SABE' ? 'No sabe' : r.rsh_tramo + '%') : '—')}</b><br><span style="font-size:0.75rem;color:#64748b;">${esc(r.sector || '')} ${r.comuna_localidad ? '• ' + esc(r.comuna_localidad) : ''}</span></td>
+          <td><b>${esc(r.rsh_tramo ? (r.rsh_tramo === 'NO_SABE' ? 'No sabe' : r.rsh_tramo + '%') : '—')}</b>${r.ingreso_hogar_tramo ? '<br><span style="font-size:0.74rem;color:#0f2c67;">' + esc(INGRESO_LABELS[r.ingreso_hogar_tramo] || r.ingreso_hogar_tramo) + '</span>' : ''}<br><span style="font-size:0.75rem;color:#64748b;">${esc(r.sector || '')} ${r.comuna_localidad ? '• ' + esc(r.comuna_localidad) : ''}</span></td>
           <td style="font-size:0.76rem;max-width:190px;">${esc(crits || '—')}</td>
           <td style="font-size:0.78rem;">${esc(metrica)}</td>
           <td style="white-space:nowrap;display:flex;gap:4px;align-items:center;">${btnCartola} ${btnVal}</td>
@@ -139,7 +146,7 @@
       'Folio', 'Postuló 2027', 'Nuevo SAE', 'RUT', 'Nombre', 'Curso 2026', 'Curso 2027', 'Tramo PAE',
       'Apoderado', 'Teléfono Efectivo', 'Email Efectivo', 'Teléfono Lirmi', 'Email Lirmi',
       'Comuna/Localidad', 'Sector', 'Transporte Escolar', 'Vive Alejado', 'Cant. Hermanos Liceo',
-      'Tramo RSH', 'Orden RSH', 'Tiene Cartola', 'RSH Validado', 'Criterios Vulnerabilidad', 'Alerta Alimentaria',
+      'Tramo RSH', 'Orden RSH', 'Ingreso Promedio Hogar', 'Tiene Cartola', 'RSH Validado', 'Criterios Vulnerabilidad', 'Alerta Alimentaria',
       'Inasist. Injust. Año', 'Inasist. Injust. S2', 'Días Hábiles', 'Almuerzos', 'Índice Meritocracia', 'Ranking', 'Estado PAE'
     ];
     const csvCell = (v) => '"' + String(v ?? '').replace(/"/g, '""') + '"';
@@ -150,7 +157,7 @@
         r.rut_norm, r.nombre_efectivo, r.curso_2026, r.curso_2027, r.tramo_pae,
         r.apoderado_nombre_pae, r.telefono_efectivo, r.email_efectivo, r.telefono_lirmi, r.email_lirmi,
         r.comuna_localidad, r.sector, r.usa_transporte_escolar ? 'Sí' : 'No', r.vive_alejado ? 'Sí' : 'No', r.cantidad_hermanos_liceo,
-        r.rsh_tramo, r.rsh_orden_prioridad, r.tiene_cartola_rsh ? 'Sí' : 'No', r.rsh_validado ? 'Sí' : 'No',
+        r.rsh_tramo, r.rsh_orden_prioridad, INGRESO_LABELS[r.ingreso_hogar_tramo] || r.ingreso_hogar_tramo || '', r.tiene_cartola_rsh ? 'Sí' : 'No', r.rsh_validado ? 'Sí' : 'No',
         Array.isArray(r.criterios_vulnerabilidad) ? r.criterios_vulnerabilidad.join(' | ') : '',
         r.alerta_alimentaria ? 'Sí' : 'No',
         r.inj_ano, r.inj_s2, r.habiles, r.almuerzos, r.indice, r.rank_position, r.selection_state

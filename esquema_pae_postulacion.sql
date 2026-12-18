@@ -44,9 +44,11 @@ create table if not exists pae_postulaciones_2027 (
   tiene_hermanos_liceo     boolean not null default false,
   hermanos_detalle         jsonb not null default '[]'::jsonb, -- [{nombre, rut, curso_2027}]
 
-  -- Registro Social de Hogares (RSH) y cartola privada en Supabase Storage
+  -- Registro Social de Hogares (RSH), ingreso promedio y cartola privada
   rsh_tramo                text not null
                              check (rsh_tramo in ('0-40','41-50','51-60','61-70','71-80','81-90','91-100','NO_SABE')),
+  ingreso_hogar_tramo      text
+                             check (ingreso_hogar_tramo is null or ingreso_hogar_tramo in ('SIN_INGRESOS','MENOS_600K','600K_1M','1M_2M','MAS_2M')),
   rsh_storage_path         text,                    -- ruta interna en bucket privado pae-rsh-2027
   rsh_mime                 text,
   rsh_size_bytes           integer,
@@ -73,6 +75,11 @@ create table if not exists pae_postulaciones_2027 (
   creado_en                timestamptz not null default now(),
   actualizado_en           timestamptz not null default now()
 );
+
+-- Migración idempotente de columna ingreso_hogar_tramo (por si la tabla ya existía)
+alter table pae_postulaciones_2027
+  add column if not exists ingreso_hogar_tramo text
+  check (ingreso_hogar_tramo is null or ingreso_hogar_tramo in ('SIN_INGRESOS','MENOS_600K','600K_1M','1M_2M','MAS_2M'));
 
 -- Exactamente 1 postulación vigente por RUT; envíos previos quedan en historial
 create unique index if not exists pae_post_2027_rut_vigente_uidx
@@ -228,7 +235,8 @@ on conflict (id) do update
 -- 4. Vista unificada para priorización y cruce (Lirmi + Comedor JUNAEB + PAE 2027)
 --    Respeta 100% el respaldo histórico de personas y pae_students.
 -- ----------------------------------------------------------------------------
-create or replace view pae_priorizacion_2027
+drop view if exists pae_priorizacion_2027;
+create view pae_priorizacion_2027
 with (security_invoker = true) as
 with post_vigentes as (
   select *
@@ -272,6 +280,7 @@ select
 
   -- RSH y vulnerabilidad
   pv.rsh_tramo,
+  pv.ingreso_hogar_tramo,
   case pv.rsh_tramo
     when '0-40'    then 1
     when '41-50'   then 2
@@ -351,6 +360,7 @@ select
   pv.hermanos_detalle,
 
   pv.rsh_tramo,
+  pv.ingreso_hogar_tramo,
   case pv.rsh_tramo
     when '0-40'    then 1
     when '41-50'   then 2

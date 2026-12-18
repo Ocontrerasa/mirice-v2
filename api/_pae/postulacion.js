@@ -47,12 +47,19 @@ const VALID_RSH_TRAMOS = new Set([
   'NO_SABE',
 ]);
 
+const VALID_INGRESO_TRAMOS = new Set([
+  'SIN_INGRESOS',
+  'MENOS_600K',
+  '600K_1M',
+  '1M_2M',
+  'MAS_2M',
+]);
+
 const VALID_CRITERIOS = new Set([
   'ENFERMEDAD_BASE',
   'EMBARAZO_MAPATERNIDAD',
   'CESANTIA_INGRESOS',
   'MONOPARENTAL_ABUELOS',
-  'RURAL_JEC',
   'ALERGIA_CELIAQUIA',
   'NINGUNA',
   'OTRO',
@@ -297,6 +304,7 @@ async function handlePublicSubmit(req, res) {
   const comunaLocalidad = cleanStr(body.comuna_localidad, 120);
   const sector = cleanStr(body.sector, 20).toUpperCase();
   const rshTramo = cleanStr(body.rsh_tramo, 20).toUpperCase();
+  const ingresoHogar = cleanStr(body.ingreso_hogar_tramo, 20).toUpperCase();
 
   if (!nombreDeclarado || !curso2027 || !apoderadoNombre || !apoderadoTelefono || !comunaLocalidad) {
     return res.status(400).json({ ok: false, error: 'Completa todos los campos obligatorios del formulario.' });
@@ -306,6 +314,9 @@ async function handlePublicSubmit(req, res) {
   }
   if (!VALID_RSH_TRAMOS.has(rshTramo)) {
     return res.status(400).json({ ok: false, error: 'Selecciona un tramo válido del Registro Social de Hogares.' });
+  }
+  if (!VALID_INGRESO_TRAMOS.has(ingresoHogar)) {
+    return res.status(400).json({ ok: false, error: 'Selecciona un rango válido de ingreso promedio del hogar.' });
   }
   if (apoderadoEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(apoderadoEmail)) {
     return res.status(400).json({ ok: false, error: 'El correo electrónico del apoderado no tiene un formato válido.' });
@@ -388,6 +399,19 @@ async function handlePublicSubmit(req, res) {
   const saved = Array.isArray(rpcRows) && rpcRows[0] ? rpcRows[0] : null;
   if (!saved || !saved.folio) {
     return res.status(500).json({ ok: false, error: 'No se pudo confirmar el registro de la postulación.' });
+  }
+
+  // Guardar ingreso_hogar_tramo en columna dedicada (compatible incluso antes de correr el ALTER TABLE)
+  if (saved.id && ingresoHogar) {
+    try {
+      await db('pae_postulaciones_2027?id=eq.' + encodeURIComponent(saved.id), {
+        method: 'PATCH',
+        prefer: 'return=minimal',
+        body: { ingreso_hogar_tramo: ingresoHogar },
+      });
+    } catch (e) {
+      // Si aún no se ejecuta la migración de columna en Supabase, no bloquea el envío
+    }
   }
 
   return res.status(200).json({

@@ -389,22 +389,35 @@
         </div>
       </section>
 
-      <!-- PASO 4: REGISTRO SOCIAL DE HOGARES (RSH) -->
+      <!-- PASO 4: REGISTRO SOCIAL DE HOGARES (RSH) E INGRESO -->
       <section class="card">
-        <h2><span class="step-badge">4</span> Registro Social de Hogares (RSH)</h2>
-        <div class="field">
-          <label for="f_rsh_tramo">Tramo de Calificación Socioeconómica (CSE) <span class="req">*</span></label>
-          <select id="f_rsh_tramo" required>
-            <option value="">— Selecciona tu tramo RSH —</option>
-            <option value="0-40">0% – 40% (Mayor vulnerabilidad)</option>
-            <option value="41-50">41% – 50%</option>
-            <option value="51-60">51% – 60%</option>
-            <option value="61-70">61% – 70%</option>
-            <option value="71-80">71% – 80%</option>
-            <option value="81-90">81% – 90%</option>
-            <option value="91-100">91% – 100%</option>
-            <option value="NO_SABE">No lo sé / Aún no tengo RSH</option>
-          </select>
+        <h2><span class="step-badge">4</span> Registro Social de Hogares (RSH) e Ingreso del Hogar</h2>
+        <div class="grid g-2">
+          <div class="field">
+            <label for="f_rsh_tramo">Tramo de Calificación Socioeconómica (CSE) <span class="req">*</span></label>
+            <select id="f_rsh_tramo" required>
+              <option value="">— Selecciona tu tramo RSH —</option>
+              <option value="0-40">0% – 40% (Mayor vulnerabilidad)</option>
+              <option value="41-50">41% – 50%</option>
+              <option value="51-60">51% – 60%</option>
+              <option value="61-70">61% – 70%</option>
+              <option value="71-80">71% – 80%</option>
+              <option value="81-90">81% – 90%</option>
+              <option value="91-100">91% – 100%</option>
+              <option value="NO_SABE">No lo sé / Aún no tengo RSH</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="f_ingreso_hogar">Ingreso promedio mensual del hogar <span class="req">*</span></label>
+            <select id="f_ingreso_hogar" required>
+              <option value="">— Selecciona un rango —</option>
+              <option value="SIN_INGRESOS">Sin ingresos</option>
+              <option value="MENOS_600K">Menos de $600.000</option>
+              <option value="600K_1M">Entre $600.000 y $1.000.000</option>
+              <option value="1M_2M">Entre $1.000.000 y $2.000.000</option>
+              <option value="MAS_2M">Más de $2.000.000</option>
+            </select>
+          </div>
         </div>
 
         <div class="field" style="margin-top:12px">
@@ -426,7 +439,6 @@
           <label class="check-item"><input type="checkbox" name="criterio" value="EMBARAZO_MAPATERNIDAD" /> <span>Estudiante embarazada, madre o padre.</span></label>
           <label class="check-item"><input type="checkbox" name="criterio" value="CESANTIA_INGRESOS" /> <span>Cesantía o pérdida reciente de ingresos de quien mantiene el hogar.</span></label>
           <label class="check-item"><input type="checkbox" name="criterio" value="MONOPARENTAL_ABUELOS" /> <span>Hogar monoparental o estudiante al cuidado de abuelos/otros familiares.</span></label>
-          <label class="check-item"><input type="checkbox" name="criterio" value="RURAL_JEC" /> <span>Vive lejos del liceo o en sector rural con Jornada Escolar Completa.</span></label>
           <label class="check-item"><input type="checkbox" name="criterio" value="ALERGIA_CELIAQUIA" /> <span>Necesidades especiales de alimentación (alergias alimentarias / celiaquía).</span></label>
           <label class="check-item"><input type="checkbox" name="criterio" value="NINGUNA" id="crit-ninguna" /> <span>Ninguna de las anteriores.</span></label>
           <label class="check-item"><input type="checkbox" name="criterio" value="OTRO" id="crit-otro" /> <span>Otra situación socioeconómica o familiar relevante.</span></label>
