@@ -9,6 +9,7 @@ const { db, cuerpoDe, normalizarRut, rutValido } = require('../_comun');
 const { deterministicUuid, normalizeText, computeAllCourseRankings } = require('./calc');
 const { requirePaeRole, requireMiRiceAdmin, logPaeAudit } = require('./auth');
 const { handleSync } = require('./sync');
+const { handlePostulacionRoute } = require('./postulacion');
 
 const VALID_PAE_ROLES = ['SIN_ACCESO', 'CONSULTA_INSPECTORIA', 'DIRECCION_UTP', 'ADMIN_PAE'];
 
@@ -57,6 +58,11 @@ module.exports = async function handler(req, res) {
   const route = getRoute(req);
 
   try {
+    if (route.startsWith('public/') || route.startsWith('postulaciones')) {
+      const handled = await handlePostulacionRoute(route, req, res);
+      if (handled !== null) return handled;
+    }
+
     if (route === 'me' && req.method === 'GET') {
       const auth = await requirePaeRole(req, 'CONSULTA_INSPECTORIA');
       if (!auth.ok) return res.status(auth.status).json({ error: auth.error, pae_role: auth.pae_role || 'SIN_ACCESO' });

@@ -60,6 +60,7 @@
       </div>
       <nav class="pae-nav" id="pae-nav-tabs">
         <button type="button" class="pae-tab-btn active" data-tab="nominas">📋 Nóminas y Búsqueda</button>
+        <button type="button" class="pae-tab-btn" data-tab="postulaciones" data-min-role="DIRECCION_UTP">📝 Postulaciones 2027</button>
         <button type="button" class="pae-tab-btn" data-tab="dashboard" data-min-role="DIRECCION_UTP">📊 Cupos y Presupuesto</button>
         <button type="button" class="pae-tab-btn" data-tab="calendario" data-min-role="ADMIN_PAE">📅 Calendario y Cuadre</button>
         <button type="button" class="pae-tab-btn" data-tab="import-export" data-min-role="DIRECCION_UTP">📥 Importar / Exportar / Actas</button>
@@ -293,6 +294,58 @@
         </div>
       </section>
 
+      <!-- TAB: POSTULACIONES 2027 Y CRUCE RSH -->
+      <section id="tab-postulaciones" class="pae-tab-panel" style="display:none;">
+        <div id="post-kpi-cards" class="pae-kpis"></div>
+        <div class="pae-panel no-print" style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; justify-content:space-between;">
+          <div style="display:flex; gap:8px; flex-wrap:wrap; flex:1;">
+            <input type="text" id="post-search" class="pae-input" style="min-width:220px; flex:1;" placeholder="Buscar por nombre, RUT, folio o apoderado...">
+            <select id="post-filter-scope" class="pae-select">
+              <option value="POSTULANTES">Solo Postulantes 2027</option>
+              <option value="TODOS">Todos (Nómina + Postulantes)</option>
+              <option value="NUEVOS_SAE">Solo Nuevos SAE 2027</option>
+              <option value="SIN_POSTULAR">Sin postulación aún</option>
+            </select>
+            <select id="post-filter-rsh" class="pae-select">
+              <option value="">Todos los tramos RSH</option>
+              <option value="0-40">0% – 40%</option>
+              <option value="41-50">41% – 50%</option>
+              <option value="51-60">51% – 60%</option>
+              <option value="61-70">61% – 70%</option>
+              <option value="71-80">71% – 80%</option>
+              <option value="81-90">81% – 90%</option>
+              <option value="91-100">91% – 100%</option>
+              <option value="NO_SABE">No sabe / Sin RSH</option>
+            </select>
+          </div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button type="button" id="btn-post-copy-link" class="pae-btn outline">🔗 Copiar enlace /pae-2027</button>
+            <button type="button" id="btn-post-refresh" class="pae-btn sec">↻ Actualizar</button>
+            <button type="button" id="btn-post-export" class="pae-btn">📥 Exportar Matriz Cruzada (CSV)</button>
+          </div>
+        </div>
+        <div class="pae-panel">
+          <div class="pae-table-wrap" style="max-height:560px;">
+            <table class="pae-table">
+              <thead>
+                <tr>
+                  <th>Folio</th>
+                  <th>Curso 2027</th>
+                  <th>RUT</th>
+                  <th>Estudiante</th>
+                  <th>Apoderado / Contacto</th>
+                  <th>RSH / Residencia</th>
+                  <th>Vulnerabilidad</th>
+                  <th>Cruce Lirmi / Comedor</th>
+                  <th class="no-print">Cartola / Revisión</th>
+                </tr>
+              </thead>
+              <tbody id="post-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
       <!-- TAB: INSTRUCTIVO -->
       <section id="tab-instructivo" class="pae-tab-panel" style="display:none;">
         <div class="pae-panel">
@@ -378,5 +431,6 @@
   </div>
 
   <script defer src="/pae/js/pae.js?v=1.0.0"></script>
+  <script defer src="/pae/js/postulaciones_admin.js?v=1.0.0"></script>
 </body>
 </html>
