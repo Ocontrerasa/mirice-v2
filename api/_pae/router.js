@@ -7,7 +7,7 @@
 
 const { db, cuerpoDe, normalizarRut, rutValido } = require('../_comun');
 const { deterministicUuid, normalizeText, computeAllCourseRankings } = require('./calc');
-const { requirePaeRole, requireMiRiceAdmin, logPaeAudit } = require('./auth');
+const { requirePaeRole, requireMiRiceAdmin, logPaeAudit, handlePaeAdminLogin } = require('./auth');
 const { handleSync } = require('./sync');
 const { handlePostulacionRoute } = require('./postulacion');
 
@@ -58,6 +58,10 @@ module.exports = async function handler(req, res) {
   const route = getRoute(req);
 
   try {
+    if (route === 'auth-admin' && req.method === 'POST') {
+      return await handlePaeAdminLogin(req, res);
+    }
+
     if (route.startsWith('public/') || route.startsWith('postulaciones')) {
       const handled = await handlePostulacionRoute(route, req, res);
       if (handled !== null) return handled;

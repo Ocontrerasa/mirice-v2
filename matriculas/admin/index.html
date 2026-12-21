@@ -570,7 +570,7 @@
       e.preventDefault();
       $("login-err").classList.add("hidden");
       const rut = $("l-rut").value.replace(/[^0-9kK]/g, "").toUpperCase();
-      const clave = $("l-pass").value.trim().toUpperCase();
+      const clave = $("l-pass").value.trim();
       $("l-btn").disabled = true;
       $("l-btn").textContent = "⏳ Verificando acceso directivo...";
       try {

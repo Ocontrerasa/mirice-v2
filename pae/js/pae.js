@@ -485,10 +485,10 @@
       const errEl = $('pae-login-err');
       errEl.style.display = 'none';
 
-      const resp = await fetch('/api/login', {
+      const resp = await fetch('/api/pae/auth-admin', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ rut, clave, rol: 'funcionario' }),
+        body: JSON.stringify({ rut, clave }),
       });
       const data = await resp.json().catch(() => ({}));
       if (!resp.ok || !data.token) {
