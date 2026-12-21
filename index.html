@@ -49,8 +49,14 @@
         </h1>
         <p>Selecciona tu perfil para ingresar al reglamento y protocolos</p>
         
-        <!-- Botón destacado de Instalación y Código QR para Usuarios -->
+        <!-- Botón destacado de Instalación, Código QR y Reglamento Interactivo -->
         <div style="margin-top: 12px; text-align: center; display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
+          <a href="reglamento.html" class="btn-primary" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: auto; padding: 8px 18px; font-size: 0.85rem; font-weight: 700; background: linear-gradient(135deg, #b45309 0%, #d97706 100%); color: white; border-radius: 50px; box-shadow: 0 4px 14px rgba(180,83,9,0.28); border: none; text-decoration: none; cursor: pointer;">
+            📖 Reglamento Interactivo RICE 2026
+          </a>
+          <a href="documentos/" class="btn-primary" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: auto; padding: 8px 18px; font-size: 0.85rem; font-weight: 700; background: linear-gradient(135deg, #0f2c67 0%, #1e3a8a 100%); color: white; border-radius: 50px; box-shadow: 0 4px 14px rgba(15,44,103,0.25); border: none; text-decoration: none; cursor: pointer;">
+            📚 Portal Documentos Familias
+          </a>
           <button id="btn-install-pwa" class="btn-primary" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: auto; padding: 8px 18px; font-size: 0.85rem; font-weight: 700; background: linear-gradient(135deg, #047857 0%, #065f46 100%); color: white; border-radius: 50px; box-shadow: 0 4px 14px rgba(4,120,87,0.25); border: none; cursor: pointer;">
             📲 Instalar App en el Celular (Android / iOS)
           </button>
@@ -99,17 +105,64 @@
         </button>
 
         <!-- Administrador / Directivo -->
-        <a href="admin" class="role-card" style="text-decoration: none; color: inherit; display: flex; flex-direction: column; align-items: center;" aria-describedby="desc-admin">
+        <button type="button" id="btn-open-admin-hub" class="role-card" aria-describedby="desc-admin">
           <div class="role-icon" aria-hidden="true">🛡️</div>
           <span class="role-title">Administrador / Directivo</span>
-          <span class="role-desc" id="desc-admin">Consola directiva, gestión de incidentes, actas e indicadores RICE.</span>
-        </a>
+          <span class="role-desc" id="desc-admin">Consola directiva: MiRice, Matrículas, PAE e Información Social.</span>
+        </button>
       </div>
 
       <footer class="app-footer">
         <p>© 2026 Liceo de Huara • Plataforma y aplicación diseñada por Profesor Omar Contreras Ayala</p>
-        <p style="margin-top: 6px;"><a href="admin" style="color: #475569; text-decoration: underline; font-size: 0.85rem;">🔐 Acceso Consola Directiva (Admin)</a></p>
+        <p style="margin-top: 6px;"><button type="button" id="btn-open-admin-hub-footer" style="background:none;border:none;color:#475569;text-decoration:underline;font-size:0.85rem;cursor:pointer;">🔐 Acceso Consola Directiva (Admin)</button></p>
       </footer>
+
+      <!-- Modal Selector de Módulo Admin -->
+      <div id="admin-hub-modal" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,0.62);z-index:9999;align-items:center;justify-content:center;padding:16px;">
+        <div style="background:#fff;border-radius:16px;max-width:520px;width:100%;padding:22px;box-shadow:0 20px 50px rgba(0,0,0,0.3);border-top:5px solid #0f2c67;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <h3 style="margin:0;color:#0f2c67;font-size:1.15rem;">🛡️ Consola Directiva — Selecciona Módulo</h3>
+            <button type="button" id="btn-close-admin-hub" style="background:none;border:1px solid #cbd5e1;border-radius:8px;padding:4px 10px;cursor:pointer;font-weight:700;">✕</button>
+          </div>
+          <p style="margin:0 0 14px;font-size:0.86rem;color:#475569;">Acceso exclusivo para el Equipo de Gestión autorizado:</p>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+            <a href="/admin" style="display:flex;flex-direction:column;gap:4px;padding:14px;border:1.5px solid #cbd5e1;border-radius:12px;text-decoration:none;color:#0f172a;background:#f8fafc;">
+              <span style="font-size:1.4rem;">🛡️</span>
+              <strong style="color:#0f2c67;">MiRice (RICE)</strong>
+              <span style="font-size:0.78rem;color:#64748b;">Incidentes, actas e indicadores</span>
+            </a>
+            <a href="/matriculas/admin" style="display:flex;flex-direction:column;gap:4px;padding:14px;border:1.5px solid #cbd5e1;border-radius:12px;text-decoration:none;color:#0f172a;background:#f8fafc;">
+              <span style="font-size:1.4rem;">📋</span>
+              <strong style="color:#0f2c67;">Matrículas 2027</strong>
+              <span style="font-size:0.78rem;color:#64748b;">Monitor, cursos y exportación</span>
+            </a>
+            <a href="/pae/admin" style="display:flex;flex-direction:column;gap:4px;padding:14px;border:1.5px solid #cbd5e1;border-radius:12px;text-decoration:none;color:#0f172a;background:#f8fafc;">
+              <span style="font-size:1.4rem;">🍽️</span>
+              <strong style="color:#0f2c67;">PAE (JUNAEB)</strong>
+              <span style="font-size:0.78rem;color:#64748b;">Cupos, ranking y postulaciones</span>
+            </a>
+            <a href="/social/admin" style="display:flex;flex-direction:column;gap:4px;padding:14px;border:1.5px solid #cbd5e1;border-radius:12px;text-decoration:none;color:#0f172a;background:#f8fafc;">
+              <span style="font-size:1.4rem;">🤝</span>
+              <strong style="color:#0f2c67;">Información Social</strong>
+              <span style="font-size:0.78rem;color:#64748b;">RSH, ingresos y vulnerabilidad</span>
+            </a>
+          </div>
+        </div>
+      </div>
+      <script>
+        (function(){
+          var m = document.getElementById('admin-hub-modal');
+          var open = function(){ if(m) m.style.display = 'flex'; };
+          var close = function(){ if(m) m.style.display = 'none'; };
+          var b1 = document.getElementById('btn-open-admin-hub');
+          var b2 = document.getElementById('btn-open-admin-hub-footer');
+          var bc = document.getElementById('btn-close-admin-hub');
+          if(b1) b1.addEventListener('click', open);
+          if(b2) b2.addEventListener('click', open);
+          if(bc) bc.addEventListener('click', close);
+          if(m) m.addEventListener('click', function(e){ if(e.target === m) close(); });
+        })();
+      </script>
     </main>
 
     <!-- 2.5 Pantalla de Login de Roles (Intermedia) -->
@@ -273,6 +326,9 @@
         <button class="dropdown-item" id="menu-item-perfil">
           ✏️ <span>Editar Mi Perfil y Datos</span>
         </button>
+        <a href="reglamento.html" class="dropdown-item" style="text-decoration:none; color:inherit;">
+          📖 <span>Reglamento Interactivo RICE 2026</span>
+        </a>
         <button class="dropdown-item" id="menu-item-historial">
           💬 <span>Historial de Preguntas RICE</span>
         </button>

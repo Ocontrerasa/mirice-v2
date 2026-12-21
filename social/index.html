@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Postulación PAE (JUNAEB) 2027 — Liceo de Huara</title>
+  <style>
+    :root {
+      --navy: #0f2c67;
+      --navy-dark: #091d46;
+      --red: #d31e25;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --border: #cbd5e1;
+      --text: #1e293b;
+      --muted: #64748b;
+      --ok-bg: #ecfdf5;
+      --ok-bd: #10b981;
+      --ok-tx: #065f46;
+      --warn-bg: #fffbeb;
+      --warn-bd: #f59e0b;
+      --warn-tx: #92400e;
+      --err-bg: #fef2f2;
+      --err-bd: #ef4444;
+      --err-tx: #991b1b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    header {
+      background: linear-gradient(135deg, var(--navy-dark), var(--navy));
+      color: #fff;
+      padding: 20px 16px 24px;
+      border-bottom: 4px solid var(--red);
+      text-align: center;
+    }
+    header .kicker {
+      font-size: 12px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      opacity: 0.88;
+      margin-bottom: 4px;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 21px;
+      line-height: 1.25;
+    }
+    header p {
+      margin: 8px auto 0;
+      max-width: 620px;
+      font-size: 13.5px;
+      opacity: 0.92;
+    }
+    main {
+      max-width: 720px;
+      margin: -12px auto 40px;
+      padding: 0 12px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 18px 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 2px 8px rgba(15, 44, 103, 0.06);
+    }
+    .card h2 {
+      margin: 0 0 12px;
+      font-size: 16px;
+      color: var(--navy);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 8px;
+    }
+    .step-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--navy);
+      color: #fff;
+      font-size: 12.5px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+    @media (min-width: 580px) {
+      .grid.g-2 { grid-template-columns: 1fr 1fr; }
+    }
+    .field label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 4px;
+      color: #334155;
+    }
+    .field label .req { color: var(--red); }
+    .field input[type="text"],
+    .field input[type="email"],
+    .field input[type="tel"],
+    .field select,
+    .field textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      font-size: 15px;
+      background: #fff;
+      color: var(--text);
+    }
+    .field input:focus, .field select:focus, .field textarea:focus {
+      outline: none;
+      border-color: var(--navy);
+      box-shadow: 0 0 0 3px rgba(15, 44, 103, 0.14);
+    }
+    .field input[readonly] {
+      background: #f8fafc;
+      color: #0f172a;
+      font-weight: 600;
+    }
+    .rut-row {
+      display: flex;
+      gap: 8px;
+      align-items: stretch;
+    }
+    .rut-row input { flex: 1; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px 16px;
+      border-radius: 9px;
+      border: none;
+      font-size: 14.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity 0.15s, transform 0.05s;
+    }
+    .btn:active { transform: scale(0.99); }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-primary { background: var(--navy); color: #fff; }
+    .btn-accent { background: var(--red); color: #fff; }
+    .btn-outline { background: #fff; color: var(--navy); border: 1.5px solid var(--navy); }
+    .btn-sm { padding: 7px 12px; font-size: 13px; }
+    .alert {
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 13.5px;
+      margin-top: 10px;
+      border-left: 4px solid;
+    }
+    .alert-ok { background: var(--ok-bg); border-color: var(--ok-bd); color: var(--ok-tx); }
+    .alert-warn { background: var(--warn-bg); border-color: var(--warn-bd); color: var(--warn-tx); }
+    .alert-err { background: var(--err-bg); border-color: var(--err-bd); color: var(--err-tx); }
+    .hidden { display: none !important; }
+    .check-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .check-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px 12px;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      background: #f8fafc;
+      cursor: pointer;
+      font-size: 13.5px;
+    }
+    .check-item input[type="checkbox"],
+    .check-item input[type="radio"] {
+      margin-top: 2px;
+      width: 18px;
+      height: 18px;
+      flex-shrink: 0;
+      accent-color: var(--navy);
+    }
+    .radio-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .radio-row .check-item { flex: 1; min-width: 130px; }
+    .sibling-box {
+      border: 1px dashed var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      margin-top: 10px;
+      background: #f8fafc;
+    }
+    .sibling-row {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+      padding-bottom: 10px;
+      margin-bottom: 10px;
+      border-bottom: 1px solid #e2e8f0;
+    }
+    @media (min-width: 580px) {
+      .sibling-row { grid-template-columns: 1.5fr 1fr 1fr auto; align-items: end; }
+    }
+    .upload-box {
+      border: 2px dashed #94a3b8;
+      border-radius: 12px;
+      padding: 14px;
+      text-align: center;
+      background: #f8fafc;
+    }
+    .upload-box input[type="file"] {
+      width: 100%;
+      font-size: 13.5px;
+    }
+    .hint { font-size: 12.5px; color: var(--muted); margin-top: 4px; }
+    .receipt-card {
+      background: #fff;
+      border: 2px solid var(--navy);
+      border-radius: 14px;
+      padding: 22px 18px;
+      text-align: center;
+    }
+    .receipt-folio {
+      display: inline-block;
+      margin: 10px 0 14px;
+      padding: 10px 18px;
+      background: #eff6ff;
+      border: 1.5px solid var(--navy);
+      border-radius: 10px;
+      font-family: Consolas, monospace;
+      font-size: 19px;
+      font-weight: 800;
+      color: var(--navy);
+    }
+    .receipt-meta {
+      text-align: left;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 13.5px;
+      margin: 12px 0 16px;
+    }
+    .receipt-meta div { margin-bottom: 5px; }
+    .footer-note {
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 18px;
+    }
+    @media print {
+      header, .no-print { display: none !important; }
+      body { background: #fff; }
+      main { margin: 0; max-width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="kicker">Liceo de Huara • SLEP Tamarugal</div>
+    <h1>Postulación PAE (JUNAEB) 2027 y Actualización Socioeconómica</h1>
+    <p>Completa este formulario para postular o renovar la solicitud del Programa de Alimentación Escolar 2027. No requiere cuenta de Google.</p>
+  </header>
+
+  <main>
+    <div class="card" style="background:#eff6ff;border:1.5px solid #bfdbfe;margin-bottom:14px;">
+      <div style="font-size:13.5px;color:#1e3a8a;line-height:1.5;">
+        <strong>🔒 Confidencialidad y alcance de esta postulación:</strong> Toda la información y documentación que ingreses en este formulario es <strong>absolutamente confidencial</strong> y tendrá <strong>exclusivamente fines sociales para la postulación y evaluación de beneficios estudiantiles</strong> (resguardada conforme a la Ley N° 19.628). Ten presente que <strong>el hecho de completar y enviar este formulario no asegura la asignación del beneficio</strong>, ya que los cupos son limitados y se otorgan según criterios de priorización JUNAEB y evaluación institucional.
+      </div>
+    </div>
+
+    <form id="pae-form" novalidate>
+      <!-- PASO 1: IDENTIFICACIÓN DEL ESTUDIANTE -->
+      <section class="card">
+        <h2><span class="step-badge">1</span> Identificación del Estudiante</h2>
+        <div class="field">
+          <label for="f_rut">RUT o IPE/DNI del Estudiante <span class="req">*</span></label>
+          <div class="rut-row">
+            <input type="text" id="f_rut" required placeholder="Ej: 22.345.678-9" autocomplete="off" />
+            <button type="button" class="btn btn-primary" id="btn-buscar-rut">Validar RUT</button>
+          </div>
+          <div class="hint">Puedes escribirlo con o sin puntos ni guion. Si es estudiante extranjero, ingresa su IPE o DNI.</div>
+        </div>
+
+        <div id="lookup-status" class="alert hidden"></div>
+
+        <div id="student-fields" class="grid g-2 hidden" style="margin-top:12px">
+          <div class="field">
+            <label for="f_nombre">Nombre completo del estudiante <span class="req">*</span></label>
+            <input type="text" id="f_nombre" required placeholder="Apellidos y Nombres" />
+          </div>
+          <div class="field">
+            <label for="f_curso_2027">Curso 2027 <span class="req">*</span></label>
+            <select id="f_curso_2027" required>
+              <option value="">— Seleccionar curso 2027 —</option>
+              <option value="NT1 (Pre-Kínder)">NT1 (Pre-Kínder)</option>
+              <option value="NT2 (Kínder)">NT2 (Kínder)</option>
+              <option value="1° Básico">1° Básico</option>
+              <option value="2° Básico">2° Básico</option>
+              <option value="3° Básico">3° Básico</option>
+              <option value="4° Básico">4° Básico</option>
+              <option value="5° Básico">5° Básico</option>
+              <option value="6° Básico">6° Básico</option>
+              <option value="7° Básico">7° Básico</option>
+              <option value="8° Básico">8° Básico</option>
+              <option value="1° Medio">1° Medio</option>
+              <option value="2° Medio">2° Medio</option>
+              <option value="3° Medio">3° Medio</option>
+              <option value="4° Medio">4° Medio</option>
+            </select>
+          </div>
+          <div class="field hidden" id="wrap-curso-actual">
+            <label for="f_curso_actual">Curso actual 2026 (si aplica)</label>
+            <input type="text" id="f_curso_actual" placeholder="Ej: 5° Básico A o Colegio anterior" />
+          </div>
+        </div>
+      </section>
+
+      <!-- PASO 2: CONTACTO APODERADO -->
+      <section class="card">
+        <h2><span class="step-badge">2</span> Datos de Contacto Actualizados del Apoderado/a</h2>
+        <div class="grid g-2">
+          <div class="field" style="grid-column:1 / -1">
+            <label for="f_apoderado_nombre">Nombre completo del apoderado/a o tutor <span class="req">*</span></label>
+            <input type="text" id="f_apoderado_nombre" required placeholder="Nombre y apellidos" />
+          </div>
+          <div class="field">
+            <label for="f_apoderado_telefono">Teléfono celular / WhatsApp <span class="req">*</span></label>
+            <input type="tel" id="f_apoderado_telefono" required placeholder="+56 9 1234 5678" />
+          </div>
+          <div class="field">
+            <label for="f_apoderado_email">Correo electrónico</label>
+            <input type="email" id="f_apoderado_email" placeholder="correo@ejemplo.cl" />
+          </div>
+        </div>
+      </section>
+
+      <!-- PASO 3: RESIDENCIA Y HERMANOS -->
+      <section class="card">
+        <h2><span class="step-badge">3</span> Residencia, Traslado y Hermanos en el Liceo</h2>
+        <div class="grid g-2">
+          <div class="field">
+            <label for="f_comuna">Comuna / Localidad <span class="req">*</span></label>
+            <input type="text" id="f_comuna" required placeholder="Ej: Huara, Bajo Soga, Pachica, Tarapacá..." />
+          </div>
+          <div class="field">
+            <label>Sector de residencia <span class="req">*</span></label>
+            <div class="radio-row">
+              <label class="check-item"><input type="radio" name="sector" value="URBANO" required /> Urbano</label>
+              <label class="check-item"><input type="radio" name="sector" value="RURAL" required /> Rural</label>
+            </div>
+          </div>
+        </div>
+
+        <div class="check-list" style="margin-top:12px">
+          <label class="check-item">
+            <input type="checkbox" id="f_transporte" />
+            <span>El estudiante utiliza <strong>transporte escolar</strong> para asistir al Liceo.</span>
+          </label>
+          <label class="check-item">
+            <input type="checkbox" id="f_alejado" />
+            <span>Vive en sector <strong>alejado del establecimiento</strong> (fuera del radio urbano de Huara).</span>
+          </label>
+          <label class="check-item">
+            <input type="checkbox" id="f_tiene_hermanos" />
+            <span>Tiene <strong>hermanos/as estudiando en el Liceo de Huara en 2027</strong>.</span>
+          </label>
+        </div>
+
+        <div id="hermanos-container" class="sibling-box hidden">
+          <div style="font-size:13.5px;font-weight:700;color:var(--navy);margin-bottom:8px">Detalle de hermanos/as en el Liceo (2027)</div>
+          <div id="hermanos-list"></div>
+          <button type="button" class="btn btn-outline btn-sm" id="btn-add-hermano">+ Agregar otro hermano/a</button>
+        </div>
+      </section>
+
+      <!-- PASO 4: REGISTRO SOCIAL DE HOGARES (RSH) E INGRESO -->
+      <section class="card">
+        <h2><span class="step-badge">4</span> Registro Social de Hogares (RSH) e Ingreso del Hogar</h2>
+        <div class="grid g-2">
+          <div class="field">
+            <label for="f_rsh_tramo">Tramo de Calificación Socioeconómica (CSE) <span class="req">*</span></label>
+            <select id="f_rsh_tramo" required>
+              <option value="">— Selecciona tu tramo RSH —</option>
+              <option value="0-40">0% – 40% (Mayor vulnerabilidad)</option>
+              <option value="41-50">41% – 50%</option>
+              <option value="51-60">51% – 60%</option>
+              <option value="61-70">61% – 70%</option>
+              <option value="71-80">71% – 80%</option>
+              <option value="81-90">81% – 90%</option>
+              <option value="91-100">91% – 100%</option>
+              <option value="NO_SABE">No lo sé / Aún no tengo RSH</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="f_ingreso_hogar">Ingreso promedio mensual del hogar <span class="req">*</span></label>
+            <select id="f_ingreso_hogar" required>
+              <option value="">— Selecciona un rango —</option>
+              <option value="SIN_INGRESOS">Sin ingresos</option>
+              <option value="MENOS_600K">Menos de $600.000</option>
+              <option value="600K_1M">Entre $600.000 y $1.000.000</option>
+              <option value="1M_2M">Entre $1.000.000 y $2.000.000</option>
+              <option value="MAS_2M">Más de $2.000.000</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field" style="margin-top:12px">
+          <label for="f_rsh_file">Adjuntar Cartola del Registro Social de Hogares (PDF o foto, máx. 10 MB)</label>
+          <div class="upload-box">
+            <input type="file" id="f_rsh_file" accept=".pdf,image/jpeg,image/png,image/webp" />
+            <div class="hint">Tu cartola se guarda en una bóveda privada y encriptada (solo visible por Dirección y Convivencia Escolar).</div>
+            <div id="upload-status" class="alert hidden"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PASO 5: CRITERIOS DE VULNERABILIDAD -->
+      <section class="card">
+        <h2><span class="step-badge">5</span> Criterios de Vulnerabilidad (Selección Múltiple)</h2>
+        <p class="hint" style="margin:0 0 10px">Marca todas las situaciones que apliquen actualmente al estudiante o su grupo familiar:</p>
+        <div class="check-list">
+          <label class="check-item"><input type="checkbox" name="criterio" value="ENFERMEDAD_BASE" /> <span>Enfermedad de base del estudiante o de un integrante del hogar.</span></label>
+          <label class="check-item"><input type="checkbox" name="criterio" value="EMBARAZO_MAPATERNIDAD" /> <span>Estudiante embarazada, madre o padre.</span></label>
+          <label class="check-item"><input type="checkbox" name="criterio" value="CESANTIA_INGRESOS" /> <span>Cesantía o pérdida reciente de ingresos de quien mantiene el hogar.</span></label>
+          <label class="check-item"><input type="checkbox" name="criterio" value="MONOPARENTAL_ABUELOS" /> <span>Hogar monoparental o estudiante al cuidado de abuelos/otros familiares.</span></label>
+          <label class="check-item"><input type="checkbox" name="criterio" value="ALERGIA_CELIAQUIA" /> <span>Necesidades especiales de alimentación (alergias alimentarias / celiaquía).</span></label>
+          <label class="check-item"><input type="checkbox" name="criterio" value="NINGUNA" id="crit-ninguna" /> <span>Ninguna de las anteriores.</span></label>
+          <label class="check-item"><input type="checkbox" name="criterio" value="OTRO" id="crit-otro" /> <span>Otra situación socioeconómica o familiar relevante.</span></label>
+        </div>
+        <div class="field hidden" id="wrap-criterio-otro" style="margin-top:10px">
+          <label for="f_criterio_otro">Describe brevemente la situación (opcional)</label>
+          <textarea id="f_criterio_otro" rows="2" maxlength="300" placeholder="Detalle breve para consideración del equipo directivo..."></textarea>
+        </div>
+      </section>
+
+      <!-- PASO 6: DECLARACIÓN Y ENVÍO -->
+      <section class="card">
+        <h2><span class="step-badge">6</span> Declaración de Veracidad y Envío</h2>
+        <div class="alert alert-warn" style="margin-top:0;margin-bottom:12px">
+          <strong>Importante:</strong> Toda la información entregada es <strong>absolutamente confidencial</strong> y se utilizará exclusivamente con <strong>fines sociales para la postulación de beneficios</strong>. <strong>El hecho de rellenar y enviar este formulario no asegura la obtención del beneficio PAE</strong>, ya que los cupos son limitados y asignados según priorización JUNAEB y normativa vigente.
+        </div>
+        <label class="check-item" style="background:#fff;border-color:var(--navy)">
+          <input type="checkbox" id="f_veracidad" required />
+          <span><strong>Declaración obligatoria:</strong> Declaro que los datos y documentos entregados son verídicos y autorizo al Liceo de Huara a utilizarlos exclusivamente para la evaluación y gestión del Programa de Alimentación Escolar (PAE) 2027, conforme a la Ley N° 19.628 de Protección de Datos Personales.</span>
+        </label>
+
+        <div id="form-error" class="alert alert-err hidden"></div>
+
+        <button type="submit" class="btn btn-accent" id="btn-submit" style="width:100%;margin-top:14px;padding:13px;font-size:16px">
+          Enviar Postulación PAE 2027
+        </button>
+      </section>
+    </form>
+
+    <!-- COMPROBANTE EN PANTALLA -->
+    <section id="receipt-section" class="receipt-card hidden">
+      <div style="font-size:40px;line-height:1">✅</div>
+      <h2 style="margin:8px 0 4px;color:var(--navy)">Postulación PAE 2027 Registrada</h2>
+      <p style="margin:0;font-size:13.5px;color:var(--muted)">Guarda una captura de pantalla o imprime este comprobante como respaldo.</p>
+      <div class="receipt-folio" id="rec-folio">PAE27-00000000-000000</div>
+      <div class="receipt-meta" id="rec-meta"></div>
+      <div id="rec-reemplazo-note" class="alert alert-warn hidden" style="text-align:left;margin-bottom:14px">
+        Esta postulación actualiza y reemplaza un envío anterior registrado para el mismo RUT.
+      </div>
+      <div class="no-print" style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+        <button type="button" class="btn btn-primary" id="btn-print-receipt">Imprimir / Guardar PDF</button>
+        <button type="button" class="btn btn-outline" id="btn-new-postulacion">Postular otro hijo/a</button>
+      </div>
+    </section>
+
+    <div class="footer-note no-print">
+      Liceo de Huara • Portal Seguro MiRice • Resguardo de datos Ley 19.628
+    </div>
+  </main>
+
+  <script src="/pae-2027/app.js"></script>
+</body>
+</html>
