@@ -2599,6 +2599,7 @@
         if (rawReprint) {
           localStorage.removeItem("huara_reprint_record_2027");
           const rec = JSON.parse(rawReprint);
+          document.getElementById("login-overlay").classList.add("hidden");
           setTimeout(() => renderAndPrintDual(rec), 250);
         }
       }
