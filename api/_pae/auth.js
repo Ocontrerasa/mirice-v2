@@ -17,6 +17,7 @@ const PAE_ADMIN_WHITELIST = {
   '171154154': { nombre: 'Romina Eva Usnayo Apaza', cargo: 'ASISTENTE SOCIAL' },
   '141907344': { nombre: 'Omar Contreras Ayala', cargo: 'ENCARGADO DE CONVIVENCIA ESCOLAR' },
   '71364356':  { nombre: 'Pedro Miguel Cáceres Pacha', cargo: 'INSPECTOR GENERAL' },
+  '213702416': { nombre: 'Krishna Alejandra Jara Chacama', cargo: 'PSICÓLOGA' },
 };
 
 function findWhitelistedPaeAdminByHash(rutHash) {

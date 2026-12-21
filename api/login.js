@@ -139,6 +139,7 @@ const ADMIN_RUTS_PERMITIDOS = new Set([
   '171154154', // Romina Eva Usnayo Apaza
   '141907344', // Omar Contreras Ayala
   '71364356',  // Pedro Miguel Cáceres Pacha
+  '213702416', // Krishna Alejandra Jara Chacama
 ]);
 
   if (!persona || persona.rol !== rol) {
