@@ -377,6 +377,7 @@
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
           <button type="button" id="btn-edit-modal" class="btn btn-outline">✏️ Editar Datos</button>
           <button type="button" id="btn-save-modal" class="btn btn-primary hidden">💾 Guardar Cambios</button>
+          <button type="button" id="btn-resend-direct" class="btn btn-outline">📧 Reenviar Correo</button>
           <button type="button" id="btn-print-modal" class="btn btn-primary">🖨️ Imprimir Duplicado Oficial</button>
           <button type="button" id="btn-close-modal" class="btn btn-outline">Cerrar ✕</button>
         </div>
@@ -394,7 +395,7 @@
   <div id="print-area" style="display:none;"></div>
 
   <script>
-    const GS_URL = "https://script.google.com/macros/s/AKfycbyFUSM4Rixr_AlVlzDcKMs-ok2RLLV_1CT_AEkQl8MGGny0uaF4ReOtNCsicuj55uOv/exec";
+    const GS_URL = "https://script.google.com/macros/s/AKfycbzxuh_FvY3eC-QhN1NqacOR07pfhRuOyei7wSgCpln5u1DE1eqRkevsSXplU-2G8ELn/exec";
     const ADMIN_SES_KEY = "huara_matricula_2027_admin_ses";
     const LOCAL_DB_KEY = "huara_prematricula_2027_registros";
 
@@ -588,6 +589,47 @@
     $("btn-edit-modal").addEventListener("click", () => {
       modalEditMode = true;
       renderModalContent();
+    });
+
+    $("btn-resend-direct").addEventListener("click", async () => {
+      if (!currentModalRow || !creds) return;
+      const defaultMail = currentModalRow["Apoderado titular - Email"] || "";
+      const emailTo = prompt("Correo del apoderado para reenviar el comprobante:", defaultMail);
+      if (emailTo === null) return;
+      const cleanMail = emailTo.trim();
+      if (!cleanMail || !cleanMail.includes("@")) return alert("Ingresa un correo electrónico válido.");
+
+      $("btn-resend-direct").disabled = true;
+      $("btn-resend-direct").textContent = "⏳ Enviando...";
+      try {
+        const resp = await fetch(GS_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            action: "admin_update",
+            authRut: creds.rut,
+            authClave: creds.clave,
+            folio: currentModalRow["Folio Provisorio"] || "",
+            run: currentModalRow["RUN"] || "",
+            updates: cleanMail !== defaultMail ? { "Apoderado titular - Email": cleanMail } : {},
+            resendEmail: true,
+            emailTo: cleanMail
+          })
+        });
+        const data = await resp.json();
+        if (data && data.ok && data.emailEnviado) {
+          if (data.row) Object.assign(currentModalRow, data.row);
+          renderModalContent();
+          alert(`📧 Comprobante reenviado correctamente a ${cleanMail}.`);
+        } else {
+          alert(`⚠️ No se pudo enviar el correo: ${data?.emailError || data?.error || "error desconocido"}`);
+        }
+      } catch (err) {
+        alert("Error de conexión al reenviar comprobante.");
+      } finally {
+        $("btn-resend-direct").disabled = false;
+        $("btn-resend-direct").textContent = "📧 Reenviar Correo";
+      }
     });
 
     $("btn-save-modal").addEventListener("click", async () => {
