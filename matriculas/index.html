@@ -1702,10 +1702,40 @@
         badge.textContent = `👤 ${user.nombre} (${user.cargo}) • Sello: ${user.sello || "LH"}`;
         const funcInput = document.getElementById("f_func");
         if (funcInput) funcInput.value = `${user.nombre} — ${user.cargo}`;
+        showDailyWelcomePopup(user);
       } else {
         overlay.classList.remove("hidden");
         badge.textContent = "";
       }
+    }
+
+    function showDailyWelcomePopup(user) {
+      try {
+        const today = new Date().toISOString().slice(0, 10);
+        if (today !== "2026-12-21" && today !== "2026-12-22") return;
+        const key = `huara_welcome_2027_${today}_${user.rut || user.nombre}`;
+        if (localStorage.getItem(key)) return;
+        localStorage.setItem(key, "1");
+
+        const isDay1 = today === "2026-12-21";
+        const titulo = isDay1 ? "🎓 ¡Primer Día de Matrículas 2027!" : "🎓 ¡Último Día de Matrículas 2027!";
+        const texto = isDay1
+          ? `¡Bienvenido/a, <strong>${escHtml(user.nombre)}</strong>!<br/><br/>Hoy es el <strong>primer día de Matrículas 2027</strong>. El Liceo de Huara agradece profundamente tu compromiso, calidez y colaboración en esta jornada.`
+          : `¡Buenos días, <strong>${escHtml(user.nombre)}</strong>!<br/><br/>Hoy es el <strong>último día de Matrículas 2027</strong>. El Liceo de Huara te agradece de corazón todo el apoyo y dedicación entregados a nuestras familias.`;
+
+        const wrap = document.createElement("div");
+        wrap.className = "modal-backdrop no-print";
+        wrap.innerHTML = `
+          <div class="modal-card" style="border-top:5px solid #0f2c67;max-width:460px;text-align:center;">
+            <h3 style="margin-top:0;color:#0f2c67;font-size:19px;">${titulo}</h3>
+            <p style="font-size:14px;color:#1e293b;line-height:1.6;margin:12px 0 18px;">${texto}</p>
+            <button type="button" class="btn btn-primary" style="width:100%;justify-content:center;padding:10px;">¡Comenzar jornada! 💪</button>
+          </div>
+        `;
+        wrap.querySelector("button").addEventListener("click", () => wrap.remove());
+        wrap.addEventListener("click", (e) => { if (e.target === wrap) wrap.remove(); });
+        document.body.appendChild(wrap);
+      } catch (e) {}
     }
 
     let authCredentials = null;
