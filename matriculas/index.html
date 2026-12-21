@@ -2000,16 +2000,30 @@
       return body.replace(/\B(?=(\d{3})+(?!\d))/g, ".") + "-" + dv;
     }
 
+    function formatPhone(v) {
+      const d = String(v || "").replace(/\D/g, "");
+      if (!d) return "";
+      if (d.length === 11 && d.startsWith("569")) return "+569 " + d.slice(3);
+      if (d.length === 9 && d.startsWith("9")) return "+569 " + d.slice(1);
+      if (d.length === 8) return "+569 " + d;
+      return String(v || "").trim();
+    }
+
     ["f_run","f_mad_run","f_pad_run","f_tit_run","f_sup_run","f_sup3_run"].forEach(id => {
       const el = document.getElementById(id);
       if (el) el.addEventListener("blur", () => { if (el.value.trim()) el.value = formatRut(el.value); });
     });
+    ["f_cel","f_t_emerg","f_mad_cel","f_pad_cel","f_tit_cel","f_sup_cel","f_sup3_cel"].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener("blur", () => { if (el.value.trim()) el.value = formatPhone(el.value); });
+    });
 
     function fillFields(map) {
       const rutIds = new Set(["f_run","f_mad_run","f_pad_run","f_tit_run","f_sup_run","f_sup3_run"]);
+      const phoneIds = new Set(["f_cel","f_t_emerg","f_mad_cel","f_pad_cel","f_tit_cel","f_sup_cel","f_sup3_cel"]);
       Object.entries(map).forEach(([id, val]) => {
         const el = document.getElementById(id);
-        if (el) el.value = rutIds.has(id) ? formatRut(val) : val;
+        if (el) el.value = rutIds.has(id) ? formatRut(val) : (phoneIds.has(id) ? formatPhone(val) : val);
       });
       document.getElementById("opt_email_dest").value = document.getElementById("f_tit_email").value || "";
       updateConditionalBlocks();
