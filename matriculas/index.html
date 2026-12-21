@@ -1303,6 +1303,8 @@
             </div>
           </div>
           <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+            <button type="button" class="btn-mini" onclick="copiarProgenitorSuplente('mad')">👩 Copiar datos de Madre</button>
+            <button type="button" class="btn-mini" onclick="copiarProgenitorSuplente('pad')">👨 Copiar datos de Padre</button>
             <span class="tag" style="background:#fee2e2;color:#b91c1c">Obligatorio *</span>
             <button type="button" class="btn-mini" id="btn-toggle-sup3">➕ Agregar 3er Apoderado Suplente (Excepcional)</button>
           </div>
@@ -1927,6 +1929,11 @@
 
     sectorEl.addEventListener("change", () => {
       viveHuaraEl.value = sectorEl.value === "Huara" ? "Sí" : "No";
+      if (sectorEl.value === "Bajo Soga") {
+        reqTranspEl.value = "Sí";
+        const recEl = document.getElementById("f_recorrido");
+        if (recEl && !recEl.value) recEl.value = "Bajo Soga";
+      }
       updateConditionalBlocks();
     });
     viveHuaraEl.addEventListener("change", updateConditionalBlocks);
@@ -1981,6 +1988,19 @@
       document.getElementById("f_tit_vin").value = pref === "mad" ? "Madre" : "Padre";
       document.getElementById("opt_email_dest").value = document.getElementById("f_tit_email").value || "";
       showToast("Datos copiados al Apoderado Titular.");
+    }
+
+    function copiarProgenitorSuplente(pref) {
+      document.getElementById("f_sup_nom").value = document.getElementById(`f_${pref}_nom`).value;
+      document.getElementById("f_sup_pat").value = document.getElementById(`f_${pref}_pat`).value;
+      document.getElementById("f_sup_mat").value = document.getElementById(`f_${pref}_mat`).value;
+      document.getElementById("f_sup_doc_tipo").value = document.getElementById(`f_${pref}_doc_tipo`).value;
+      document.getElementById("f_sup_run").value = document.getElementById(`f_${pref}_run`).value;
+      document.getElementById("f_sup_cel").value = document.getElementById(`f_${pref}_cel`).value;
+      document.getElementById("f_sup_dir").value = document.getElementById(`f_${pref}_dir`).value;
+      document.getElementById("f_sup_com").value = document.getElementById("f_comuna").value;
+      document.getElementById("f_sup_vin").value = pref === "mad" ? "Madre" : "Padre";
+      showToast("Datos copiados al Apoderado Suplente.");
     }
 
     function collectData() {
