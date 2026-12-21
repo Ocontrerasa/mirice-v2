@@ -242,6 +242,19 @@
     }
     .detail-item .k { font-size: 11px; color: var(--muted); font-weight: 700; text-transform: uppercase; }
     .detail-item .v { margin-top: 2px; font-weight: 600; color: var(--text); }
+    @media print {
+      @page { size: letter; margin: 7mm 8mm; }
+      body > *:not(#print-area) { display: none !important; }
+      #print-area { display: block !important; color: #111; font-family: Arial, sans-serif; }
+      .p-head { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #0f2c67; padding-bottom: 5px; margin-bottom: 8px; }
+      .p-head h2 { margin: 0; font-size: 12pt; color: #0f2c67; }
+      .p-folio { border: 2px solid #d31e25; padding: 3px 8px; border-radius: 6px; font-weight: 800; color: #d31e25; font-size: 10pt; }
+      .p-table { width: 100%; border-collapse: collapse; margin-bottom: 6px; font-size: 8pt; }
+      .p-table td { border: 1px solid #94a3b8; padding: 3px 5px; vertical-align: top; }
+      .p-table td.lbl { background: #f1f5f9; font-weight: 700; width: 28%; }
+      .p-signs { display: flex; justify-content: space-around; margin-top: 18px; font-size: 8.5pt; page-break-inside: avoid; }
+      .p-sign-line { border-top: 1px solid #111; width: 210px; text-align: center; padding-top: 4px; }
+    }
   </style>
 </head>
 <body>
@@ -359,13 +372,17 @@
   <!-- MODAL FICHA COMPLETA -->
   <div id="modal-bg" class="modal-bg hidden">
     <div class="modal">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:8px;flex-wrap:wrap;">
         <h3 id="modal-title" style="margin:0;color:var(--navy);">Ficha del Estudiante</h3>
-        <button type="button" id="btn-close-modal" class="btn btn-outline">Cerrar ✕</button>
+        <div style="display:flex;gap:8px;">
+          <button type="button" id="btn-print-modal" class="btn btn-primary">🖨️ Imprimir Ficha</button>
+          <button type="button" id="btn-close-modal" class="btn btn-outline">Cerrar ✕</button>
+        </div>
       </div>
       <div id="modal-body" class="detail-grid"></div>
     </div>
   </div>
+  <div id="print-area" style="display:none;"></div>
 
   <script>
     const GS_URL = "https://script.google.com/macros/s/AKfycbwUy-JOB2Ag4JIIoRlcX4Mr9OVQLCSvwOs_B0drR6xNN74UYDsP7tdrEb7kwDgKVqR-/exec";
@@ -520,7 +537,9 @@
       }).join("");
     }
 
+    let currentModalRow = null;
     function openModal(row) {
+      currentModalRow = row;
       $("modal-title").textContent = `${row["Nombre completo"] || "Estudiante"} — ${row["Folio Provisorio"] || ""}`;
       const body = $("modal-body");
       body.innerHTML = Object.entries(row)
@@ -529,6 +548,30 @@
         .join("");
       $("modal-bg").classList.remove("hidden");
     }
+
+    $("btn-print-modal").addEventListener("click", () => {
+      if (!currentModalRow) return;
+      const r = currentModalRow;
+      const rowsHtml = Object.entries(r)
+        .filter(([, v]) => String(v || "").trim() !== "")
+        .map(([k, v]) => `<tr><td class="lbl">${esc(k)}</td><td>${esc(v)}</td></tr>`)
+        .join("");
+      $("print-area").innerHTML = `
+        <div class="p-head">
+          <div>
+            <h2>FICHA DE MATRÍCULA 2027 — LICEO DE HUARA</h2>
+            <div style="font-size:8pt;color:#475569;">Reimpresión desde Panel Admin • ${esc(r["Actualizado el"] || "")}</div>
+          </div>
+          <div class="p-folio">${esc(r["Folio Provisorio"] || "SIN FOLIO")}</div>
+        </div>
+        <table class="p-table">${rowsHtml}</table>
+        <div class="p-signs">
+          <div class="p-sign-line">Firma Apoderado Titular</div>
+          <div class="p-sign-line">Timbre y Firma Liceo: ${esc(r["Funcionario que registra"] || "Liceo de Huara")}</div>
+        </div>
+      `;
+      setTimeout(() => window.print(), 120);
+    });
 
     function exportCsv() {
       const rows = getFilteredRows();
