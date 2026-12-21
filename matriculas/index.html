@@ -2649,6 +2649,33 @@
       updateDuplicateLockUI(prefillId || "");
     }
 
+    function preloadSiblingsFromBase(rec) {
+      if (!rec || !BASE_LIST.length) return 0;
+      const myKey = String(rec.key || "").trim();
+      const myTit = String(rec.f_tit_run || "").trim();
+      const myMad = String(rec.f_mad_run || "").trim();
+      const myPad = String(rec.f_pad_run || "").trim();
+      const myCel = String(rec.f_tit_cel || "").replace(/\D/g, "");
+      if (!myTit && !myMad && !myPad && myCel.length < 8) return 0;
+
+      const siblings = BASE_LIST.filter(s => {
+        if (!s || String(s.key || "").trim() === myKey) return false;
+        if (myTit && s.f_tit_run && String(s.f_tit_run).trim() === myTit) return true;
+        if (myMad && s.f_mad_run && String(s.f_mad_run).trim() === myMad) return true;
+        if (myPad && s.f_pad_run && String(s.f_pad_run).trim() === myPad) return true;
+        const sCel = String(s.f_tit_cel || "").replace(/\D/g, "");
+        if (myCel.length >= 8 && sCel === myCel) return true;
+        return false;
+      });
+
+      if (!siblings.length) return 0;
+      tieneHermanosEl.value = "Sí";
+      hermanosListEl.innerHTML = "";
+      siblings.forEach(s => addHermanoRow(s.f_nombre || "", s.f_curso || ""));
+      updateConditionalBlocks();
+      return siblings.length;
+    }
+
     function loadRealStudent(rec) {
       clearFormForNew("");
       const merged = Object.assign({
@@ -2660,6 +2687,7 @@
         f_junaeb: "Sí"
       }, rec);
       fillFields(merged);
+      preloadSiblingsFromBase(rec);
       const copiedFromSibling = tryApplySiblingFamilyTemplate(rec.f_nombre);
       setPreloaded(true);
       searchResults.classList.add("hidden");
