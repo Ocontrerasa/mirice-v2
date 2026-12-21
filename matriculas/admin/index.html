@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Panel Admin Matrícula 2027 — Liceo de Huara</title>
+  <style>
+    :root {
+      --navy: #0f2c67;
+      --navy-dark: #091d46;
+      --red: #d31e25;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --border: #cbd5e1;
+      --text: #1e293b;
+      --muted: #64748b;
+      --ok: #059669;
+      --warn: #d97706;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    .hidden { display: none !important; }
+    header {
+      background: linear-gradient(135deg, var(--navy-dark), var(--navy));
+      color: #fff;
+      padding: 14px 20px;
+      border-bottom: 4px solid var(--red);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    header h1 { margin: 0; font-size: 18px; }
+    header .sub { font-size: 12px; opacity: 0.88; margin-top: 2px; }
+    .top-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 13px;
+      border-radius: 8px;
+      border: none;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-primary { background: var(--navy); color: #fff; }
+    .btn-red { background: var(--red); color: #fff; }
+    .btn-ghost { background: rgba(255,255,255,0.16); color: #fff; }
+    .btn-outline { background: #fff; color: var(--navy); border: 1.5px solid var(--navy); }
+    main { max-width: 1360px; margin: 18px auto 40px; padding: 0 16px; }
+
+    /* LOGIN */
+    .login-wrap {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: linear-gradient(135deg, var(--navy-dark), var(--navy));
+    }
+    .login-card {
+      background: #fff;
+      border-radius: 14px;
+      padding: 26px 24px;
+      width: 100%;
+      max-width: 400px;
+      box-shadow: 0 14px 36px rgba(0,0,0,0.28);
+      border-top: 5px solid var(--red);
+    }
+    .login-card h2 { margin: 0 0 6px; color: var(--navy); font-size: 20px; }
+    .login-card p { margin: 0 0 16px; font-size: 13px; color: var(--muted); }
+    .field { margin-bottom: 12px; }
+    .field label { display: block; font-size: 12.5px; font-weight: 700; margin-bottom: 4px; color: #334155; }
+    .field input, .field select {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 14px;
+    }
+    .err-box {
+      background: #fef2f2;
+      border-left: 4px solid var(--red);
+      color: #991b1b;
+      padding: 9px 11px;
+      border-radius: 8px;
+      font-size: 13px;
+      margin-bottom: 12px;
+    }
+
+    /* KPIS & CARDS */
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .kpi {
+      background: var(--card);
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 14px 16px;
+      border-left: 4px solid var(--navy);
+    }
+    .kpi.red { border-left-color: var(--red); }
+    .kpi.ok { border-left-color: var(--ok); }
+    .kpi.warn { border-left-color: var(--warn); }
+    .kpi .lbl { font-size: 12px; color: var(--muted); font-weight: 600; }
+    .kpi .val { font-size: 26px; font-weight: 800; color: var(--navy); margin-top: 2px; }
+    .kpi .sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    .panel h3 { margin: 0 0 12px; font-size: 15px; color: var(--navy); display: flex; justify-content: space-between; align-items: center; }
+
+    .course-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 8px;
+    }
+    .course-chip {
+      border: 1.5px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 9px 10px;
+      background: #f8fafc;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.15s;
+    }
+    .course-chip:hover { border-color: var(--navy); background: #eff6ff; }
+    .course-chip.active { border-color: var(--navy); background: var(--navy); color: #fff; }
+    .course-chip .cn { font-size: 12px; font-weight: 700; display: block; }
+    .course-chip .cc { font-size: 18px; font-weight: 800; }
+    .course-chip.active .cn, .course-chip.active .cc { color: #fff; }
+
+    .staff-bars {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 8px;
+    }
+    .staff-row {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 12.5px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      background: #e0e7ff;
+      color: var(--navy);
+    }
+    .badge.warn { background: #fef3c7; color: #92400e; }
+    .badge.ok { background: #d1fae5; color: #065f46; }
+    .badge.red { background: #fee2e2; color: #991b1b; }
+
+    .filters {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .filters input, .filters select {
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 13px;
+      background: #fff;
+    }
+    .filters input { flex: 1; min-width: 220px; }
+
+    .table-wrap { overflow: auto; max-height: 560px; border: 1px solid #e2e8f0; border-radius: 10px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th {
+      position: sticky;
+      top: 0;
+      background: var(--navy);
+      color: #fff;
+      text-align: left;
+      padding: 9px 8px;
+      white-space: nowrap;
+      z-index: 2;
+    }
+    td { padding: 7px 8px; border-bottom: 1px solid #e2e8f0; vertical-align: top; }
+    tr:nth-child(even) td { background: #f8fafc; }
+    tr:hover td { background: #eff6ff; }
+
+    .modal-bg {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.58);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+    .modal {
+      background: #fff;
+      border-radius: 14px;
+      max-width: 720px;
+      width: 100%;
+      max-height: 88vh;
+      overflow-y: auto;
+      padding: 20px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.3);
+    }
+    .detail-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 8px;
+      font-size: 13px;
+    }
+    .detail-item {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+    .detail-item .k { font-size: 11px; color: var(--muted); font-weight: 700; text-transform: uppercase; }
+    .detail-item .v { margin-top: 2px; font-weight: 600; color: var(--text); }
+  </style>
+</head>
+<body>
+  <!-- LOGIN DIRECTIVO -->
+  <div id="login-view" class="login-wrap">
+    <div class="login-card">
+      <h2>📊 Panel Admin — Matrícula 2027</h2>
+      <p>Acceso exclusivo para <strong>Equipo Directivo</strong> del Liceo de Huara. Ingresa tu RUT y clave institucional.</p>
+      <div id="login-err" class="err-box hidden"></div>
+      <form id="login-form">
+        <div class="field">
+          <label for="l-rut">RUT Directivo</label>
+          <input type="text" id="l-rut" required placeholder="Ej: 14.190.734-4" autocomplete="username" />
+        </div>
+        <div class="field">
+          <label for="l-pass">Clave de acceso</label>
+          <input type="password" id="l-pass" required placeholder="Ingresa tu clave" autocomplete="current-password" />
+        </div>
+        <button type="submit" id="l-btn" class="btn btn-primary" style="width:100%;justify-content:center;padding:11px;">
+          🔐 Ingresar al Panel Admin
+        </button>
+      </form>
+      <div style="margin-top:14px;text-align:center;">
+        <a href="/matriculas" style="font-size:12.5px;color:var(--navy);">← Volver al Formulario de Matrícula</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- APP ADMIN -->
+  <div id="app-view" class="hidden">
+    <header>
+      <div>
+        <h1>📊 Monitor y Panel Admin — Matrícula 2027 | Liceo de Huara</h1>
+        <div class="sub" id="user-badge">Cargando sesión...</div>
+      </div>
+      <div class="top-actions">
+        <a href="/matriculas" class="btn btn-ghost">📝 Ir a Matricular</a>
+        <a href="https://docs.google.com/spreadsheets/d/1IN7zjJgbrUMeskit8k0IcBjDYNXTUAbH109a3EImyOs/edit" target="_blank" rel="noopener" class="btn btn-ghost">📗 Abrir Google Sheet</a>
+        <button type="button" id="btn-refresh" class="btn btn-ghost">↻ Actualizar</button>
+        <button type="button" id="btn-clear-local" class="btn btn-ghost" title="Limpia solo el caché local de pruebas de este PC">🧹 Limpiar caché local</button>
+        <button type="button" id="btn-logout" class="btn btn-red">Salir</button>
+      </div>
+    </header>
+
+    <main>
+      <div id="kpi-box" class="kpis"></div>
+
+      <div class="panel">
+        <h3>
+          <span>🏫 Matrícula por Curso 2027 (clic en un curso para filtrar)</span>
+          <button type="button" id="btn-clear-course" class="btn btn-outline hidden" style="padding:4px 10px;font-size:12px;">Ver todos los cursos</button>
+        </h3>
+        <div id="course-grid" class="course-grid"></div>
+      </div>
+
+      <div class="panel">
+        <h3>👩‍🏫 Avance por Funcionario Matriculador</h3>
+        <div id="staff-bars" class="staff-bars"></div>
+      </div>
+
+      <div class="panel">
+        <h3>
+          <span>📋 Nómina de Estudiantes Matriculados 2027 (<span id="count-filtered">0</span>)</span>
+          <button type="button" id="btn-export-csv" class="btn btn-primary">📥 Exportar Excel (CSV)</button>
+        </h3>
+        <div class="filters">
+          <input type="text" id="q-search" placeholder="Buscar por RUN, nombre, folio, apoderado o localidad..." />
+          <select id="q-staff"><option value="">Todos los funcionarios</option></select>
+          <select id="q-rsh">
+            <option value="">Todos los tramos RSH</option>
+            <option value="0% - 40%">0% – 40%</option>
+            <option value="41% - 50%">41% – 50%</option>
+            <option value="51% - 60%">51% – 60%</option>
+            <option value="61% - 70%">61% – 70%</option>
+            <option value="71% - 80%">71% – 80%</option>
+            <option value="81% - 90%">81% – 90%</option>
+            <option value="91% - 100%">91% – 100%</option>
+            <option value="No tiene / No sabe">No tiene / No sabe</option>
+          </select>
+          <select id="q-flag">
+            <option value="">Todos los indicadores</option>
+            <option value="TRANSPORTE">Requiere Transporte Escolar</option>
+            <option value="JUNAEB">Solicita Alimentación JUNAEB</option>
+            <option value="PIE">Permanencia PIE</option>
+            <option value="SALUD">Alergias / Enfermedad Crónica</option>
+          </select>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Folio</th>
+                <th>Curso 2027</th>
+                <th>RUN / Doc</th>
+                <th>Estudiante</th>
+                <th>Apoderado Titular</th>
+                <th>Sector / Transp.</th>
+                <th>Contexto Social (6B)</th>
+                <th>Indicadores</th>
+                <th>Registrado por</th>
+                <th>Ficha</th>
+              </tr>
+            </thead>
+            <tbody id="rows-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- MODAL FICHA COMPLETA -->
+  <div id="modal-bg" class="modal-bg hidden">
+    <div class="modal">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <h3 id="modal-title" style="margin:0;color:var(--navy);">Ficha del Estudiante</h3>
+        <button type="button" id="btn-close-modal" class="btn btn-outline">Cerrar ✕</button>
+      </div>
+      <div id="modal-body" class="detail-grid"></div>
+    </div>
+  </div>
+
+  <script>
+    const GS_URL = "https://script.google.com/macros/s/AKfycbySH6iY4ByPyHmEwcgCYc2zQ00qu4pCr83wg9x639a7F5xnrITCXyVlWigh0oPULza6/exec";
+    const ADMIN_SES_KEY = "huara_matricula_2027_admin_ses";
+    const LOCAL_DB_KEY = "huara_prematricula_2027_registros";
+
+    let creds = null;
+    let staffUser = null;
+    let allRows = [];
+    let allHeaders = [];
+    let totalBase = 0;
+    let selectedCourse = "";
+
+    const $ = (id) => document.getElementById(id);
+    const esc = (s) => String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+
+    async function fetchAdminData(rut, clave) {
+      const resp = await fetch(GS_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ action: "admin_list", authRut: rut, authClave: clave })
+      });
+      return await resp.json();
+    }
+
+    function hasSaludAlert(r) {
+      return Boolean(
+        (r["Alergias a alimentos"] && r["Alergias a alimentos"].toLowerCase() !== "no") ||
+        (r["Alergias a medicamentos"] && r["Alergias a medicamentos"].toLowerCase() !== "no") ||
+        (r["Enfermedades crónicas"] && r["Enfermedades crónicas"].toLowerCase() !== "no")
+      );
+    }
+
+    function renderAll() {
+      const total = allRows.length;
+      const pct = totalBase > 0 ? Math.round((total / totalBase) * 100) : 0;
+      const transp = allRows.filter(r => r["¿Requiere transporte escolar?"] === "Sí").length;
+      const junaeb = allRows.filter(r => r["Alimentación JUNAEB"] === "Sí").length;
+      const pie = allRows.filter(r => r["Permanencia PIE"] === "Sí").length;
+      const salud = allRows.filter(hasSaludAlert).length;
+
+      $("kpi-box").innerHTML = `
+        <div class="kpi"><div class="lbl">Total Matriculados 2027</div><div class="val">${total}</div><div class="sub">Base 2026: ${totalBase || "—"} (${pct}%)</div></div>
+        <div class="kpi ok"><div class="lbl">Alimentación JUNAEB</div><div class="val">${junaeb}</div><div class="sub">Solicitudes registradas</div></div>
+        <div class="kpi warn"><div class="lbl">Transporte Escolar</div><div class="val">${transp}</div><div class="sub">Estudiantes fuera de Huara</div></div>
+        <div class="kpi"><div class="lbl">Programa PIE</div><div class="val">${pie}</div><div class="sub">Permanencia registrada</div></div>
+        <div class="kpi red"><div class="lbl">Alertas de Salud</div><div class="val">${salud}</div><div class="sub">Alergias / Crónicas</div></div>
+      `;
+
+      // Cursos
+      const byCourse = {};
+      allRows.forEach(r => {
+        const c = r["Curso"] || "Sin curso";
+        byCourse[c] = (byCourse[c] || 0) + 1;
+      });
+      const courseNames = Object.keys(byCourse).sort((a, b) => a.localeCompare(b, "es"));
+      $("course-grid").innerHTML = courseNames.length
+        ? courseNames.map(c => `
+            <button type="button" class="course-chip ${selectedCourse === c ? "active" : ""}" data-course="${esc(c)}">
+              <span class="cn">${esc(c)}</span>
+              <span class="cc">${byCourse[c]}</span>
+            </button>
+          `).join("")
+        : '<div style="color:var(--muted);font-size:13px;">Aún no hay matrículas registradas en la hoja oficial.</div>';
+      $("btn-clear-course").classList.toggle("hidden", !selectedCourse);
+
+      // Funcionarios
+      const byStaff = {};
+      allRows.forEach(r => {
+        const f = r["Funcionario que registra"] || "Sin registro";
+        byStaff[f] = (byStaff[f] || 0) + 1;
+      });
+      const staffEntries = Object.entries(byStaff).sort((a, b) => b[1] - a[1]);
+      $("staff-bars").innerHTML = staffEntries.length
+        ? staffEntries.map(([name, cnt]) => `
+            <div class="staff-row"><span>${esc(name)}</span><span class="badge">${cnt}</span></div>
+          `).join("")
+        : '<div style="color:var(--muted);font-size:13px;">Sin registros aún.</div>';
+
+      const qStaff = $("q-staff");
+      const prevStaff = qStaff.value;
+      qStaff.innerHTML = '<option value="">Todos los funcionarios</option>' +
+        staffEntries.map(([name]) => `<option value="${esc(name)}">${esc(name)}</option>`).join("");
+      qStaff.value = prevStaff;
+
+      renderTable();
+    }
+
+    function getFilteredRows() {
+      const q = $("q-search").value.trim().toLowerCase();
+      const st = $("q-staff").value;
+      const rsh = $("q-rsh").value;
+      const flag = $("q-flag").value;
+
+      return allRows.filter(r => {
+        if (selectedCourse && (r["Curso"] || "Sin curso") !== selectedCourse) return false;
+        if (st && (r["Funcionario que registra"] || "") !== st) return false;
+        if (rsh && (r["Social - Tramo RSH"] || "") !== rsh) return false;
+        if (flag === "TRANSPORTE" && r["¿Requiere transporte escolar?"] !== "Sí") return false;
+        if (flag === "JUNAEB" && r["Alimentación JUNAEB"] !== "Sí") return false;
+        if (flag === "PIE" && r["Permanencia PIE"] !== "Sí") return false;
+        if (flag === "SALUD" && !hasSaludAlert(r)) return false;
+        if (q) {
+          const hay = [
+            r["Folio Provisorio"], r["RUN"], r["Nombre completo"], r["Curso"],
+            r["Apoderado titular - Nombres"], r["Apoderado titular - Apellido Paterno"],
+            r["Sector / Localidad"], r["Funcionario que registra"]
+          ].join(" ").toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+    }
+
+    function renderTable() {
+      const rows = getFilteredRows();
+      $("count-filtered").textContent = rows.length;
+      const tbody = $("rows-tbody");
+      if (!rows.length) {
+        tbody.innerHTML = '<tr><td colspan="10" style="text-align:center;color:var(--muted);padding:20px;">No hay estudiantes que coincidan con el filtro actual.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = rows.map((r, idx) => {
+        const tit = [r["Apoderado titular - Nombres"], r["Apoderado titular - Apellido Paterno"]].filter(Boolean).join(" ");
+        const flags = [];
+        if (r["Alimentación JUNAEB"] === "Sí") flags.push('<span class="badge ok">JUNAEB</span>');
+        if (r["¿Requiere transporte escolar?"] === "Sí") flags.push('<span class="badge warn">Transp.</span>');
+        if (r["Permanencia PIE"] === "Sí") flags.push('<span class="badge">PIE</span>');
+        if (hasSaludAlert(r)) flags.push('<span class="badge red">Salud</span>');
+
+        const socParts = [
+          r["Social - Tramo RSH"] ? "RSH: " + r["Social - Tramo RSH"] : "",
+          r["Social - Ingreso mensual bruto hogar"] || "",
+          r["Social - Personas en el hogar"] || ""
+        ].filter(Boolean).join(" • ");
+
+        return `
+          <tr>
+            <td style="font-family:Consolas,monospace;font-weight:700;white-space:nowrap;">${esc(r["Folio Provisorio"] || "—")}</td>
+            <td><strong>${esc(r["Curso"] || "—")}</strong></td>
+            <td style="font-family:Consolas,monospace;white-space:nowrap;">${esc(r["RUN"] || "—")}</td>
+            <td><strong>${esc(r["Nombre completo"] || "—")}</strong></td>
+            <td>${esc(tit || "—")}<br><span style="color:var(--muted);">${esc(r["Apoderado titular - Teléfono Celular"] || "")}</span></td>
+            <td>${esc(r["Sector / Localidad"] || "—")}${r["Recorrido transporte escolar"] ? "<br><span style='color:var(--muted);'>" + esc(r["Recorrido transporte escolar"]) + "</span>" : ""}</td>
+            <td style="max-width:210px;">${esc(socParts || "—")}</td>
+            <td style="white-space:nowrap;">${flags.join(" ") || "—"}</td>
+            <td>${esc(r["Funcionario que registra"] || "—")}<br><span style="color:var(--muted);font-size:11px;">${esc(r["Actualizado el"] || "")}</span></td>
+            <td><button type="button" class="btn btn-outline btn-ver" data-idx="${idx}" style="padding:4px 8px;font-size:11.5px;">Ver</button></td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function openModal(row) {
+      $("modal-title").textContent = `${row["Nombre completo"] || "Estudiante"} — ${row["Folio Provisorio"] || ""}`;
+      const body = $("modal-body");
+      body.innerHTML = Object.entries(row)
+        .filter(([, v]) => String(v || "").trim() !== "")
+        .map(([k, v]) => `<div class="detail-item"><div class="k">${esc(k)}</div><div class="v">${esc(v)}</div></div>`)
+        .join("");
+      $("modal-bg").classList.remove("hidden");
+    }
+
+    function exportCsv() {
+      const rows = getFilteredRows();
+      if (!rows.length) return alert("No hay registros para exportar.");
+      const headers = allHeaders.length ? allHeaders : Object.keys(rows[0]);
+      const cell = (v) => '"' + String(v ?? "").replace(/"/g, '""') + '"';
+      const lines = [headers.map(cell).join(";")];
+      rows.forEach(r => lines.push(headers.map(h => cell(r[h])).join(";")));
+      const blob = new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `Matricula_2027_Liceo_Huara_${new Date().toISOString().slice(0,10)}.csv`;
+      a.click();
+    }
+
+    async function loadSessionAndData() {
+      const res = await fetchAdminData(creds.rut, creds.clave);
+      if (!res || !res.ok) {
+        if (res && (res.unauthorized || res.forbidden)) {
+          sessionStorage.removeItem(ADMIN_SES_KEY);
+          $("app-view").classList.add("hidden");
+          $("login-view").classList.remove("hidden");
+          $("login-err").textContent = res.error || "Sin autorización para Panel Admin.";
+          $("login-err").classList.remove("hidden");
+          return false;
+        }
+        alert(res?.error || "Error al consultar Google Sheets.");
+        return false;
+      }
+      staffUser = res.user;
+      allRows = res.rows || [];
+      allHeaders = res.headers || [];
+      totalBase = res.totalBase2026 || 0;
+      $("user-badge").textContent = `👤 ${staffUser.nombre} (${staffUser.cargo}) • Última actualización: ${new Date().toLocaleTimeString("es-CL")}`;
+      $("login-view").classList.add("hidden");
+      $("app-view").classList.remove("hidden");
+      renderAll();
+      return true;
+    }
+
+    $("login-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      $("login-err").classList.add("hidden");
+      const rut = $("l-rut").value.replace(/[^0-9kK]/g, "").toUpperCase();
+      const clave = $("l-pass").value.trim().toUpperCase();
+      $("l-btn").disabled = true;
+      $("l-btn").textContent = "⏳ Verificando acceso directivo...";
+      try {
+        creds = { rut, clave };
+        const ok = await loadSessionAndData();
+        if (ok) sessionStorage.setItem(ADMIN_SES_KEY, JSON.stringify(creds));
+      } catch (err) {
+        $("login-err").textContent = "No se pudo conectar con Google Apps Script. Revisa tu conexión o que hayas publicado la nueva versión del script.";
+        $("login-err").classList.remove("hidden");
+      } finally {
+        $("l-btn").disabled = false;
+        $("l-btn").textContent = "🔐 Ingresar al Panel Admin";
+      }
+    });
+
+    $("course-grid").addEventListener("click", (e) => {
+      const btn = e.target.closest(".course-chip");
+      if (!btn) return;
+      const c = btn.getAttribute("data-course");
+      selectedCourse = selectedCourse === c ? "" : c;
+      renderAll();
+    });
+    $("btn-clear-course").addEventListener("click", () => { selectedCourse = ""; renderAll(); });
+    $("q-search").addEventListener("input", renderTable);
+    $("q-staff").addEventListener("change", renderTable);
+    $("q-rsh").addEventListener("change", renderTable);
+    $("q-flag").addEventListener("change", renderTable);
+    $("btn-export-csv").addEventListener("click", exportCsv);
+    $("btn-refresh").addEventListener("click", () => creds && loadSessionAndData());
+    $("btn-close-modal").addEventListener("click", () => $("modal-bg").classList.add("hidden"));
+    $("modal-bg").addEventListener("click", (e) => { if (e.target === $("modal-bg")) $("modal-bg").classList.add("hidden"); });
+
+    $("rows-tbody").addEventListener("click", (e) => {
+      const btn = e.target.closest(".btn-ver");
+      if (!btn) return;
+      const rows = getFilteredRows();
+      const row = rows[Number(btn.getAttribute("data-idx"))];
+      if (row) openModal(row);
+    });
+
+    $("btn-clear-local").addEventListener("click", () => {
+      if (!confirm("¿Limpiar el respaldo local de pruebas guardado en este navegador? (No borra nada de Google Sheets)")) return;
+      localStorage.removeItem(LOCAL_DB_KEY);
+      alert("Respaldo local de este navegador limpiado correctamente.");
+    });
+
+    $("btn-logout").addEventListener("click", () => {
+      sessionStorage.removeItem(ADMIN_SES_KEY);
+      creds = null;
+      $("app-view").classList.add("hidden");
+      $("login-view").classList.remove("hidden");
+      $("l-pass").value = "";
+    });
+
+    // Auto-restaurar sesión si existe
+    try {
+      const saved = sessionStorage.getItem(ADMIN_SES_KEY);
+      if (saved) {
+        creds = JSON.parse(saved);
+        loadSessionAndData();
+      }
+    } catch (e) {}
+  </script>
+</body>
+</html>
