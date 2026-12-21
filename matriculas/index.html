@@ -2582,14 +2582,21 @@
 
     function renderAndPrintDual(d) {
       const qrSvg = document.querySelector("#qr-svg-source svg").outerHTML;
+      const dupTag = d._isDuplicado ? " (DUPLICADO)" : "";
       document.getElementById("print-area").innerHTML =
-        buildFullCopyHtml(d, "COPIA ESTABLECIMIENTO", "#0f2c67", qrSvg) +
-        buildGuardianReceiptHtml(d, qrSvg);
+        buildFullCopyHtml(d, "COPIA ESTABLECIMIENTO" + dupTag, "#0f2c67", qrSvg) +
+        buildGuardianReceiptHtml(d, qrSvg, dupTag);
       setTimeout(() => window.print(), 180);
     }
 
     document.getElementById("btn-print-both").addEventListener("click", () => {
-      renderAndPrintDual(collectData());
+      const d = collectData();
+      const runKey = cleanId(d["RUN"]);
+      if (runKey && cloudEnrolled && cloudEnrolled[runKey] && cloudEnrolled[runKey].folio) {
+        d["Folio Provisorio"] = cloudEnrolled[runKey].folio;
+        d._isDuplicado = true;
+      }
+      renderAndPrintDual(d);
     });
 
     // Reimpresión exacta de duplicado oficial desde /matriculas/admin
