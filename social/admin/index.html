@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Panel Admin Social 2027 — Liceo de Huara</title>
+  <style>
+    :root {
+      --navy: #0f2c67;
+      --teal: #0f766e;
+      --teal-dark: #115e59;
+      --red: #d31e25;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --border: #cbd5e1;
+      --text: #1e293b;
+      --muted: #64748b;
+      --ok: #059669;
+      --warn: #d97706;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    .hidden { display: none !important; }
+    header {
+      background: linear-gradient(135deg, var(--teal-dark), var(--navy));
+      color: #fff;
+      padding: 14px 20px;
+      border-bottom: 4px solid var(--red);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    header h1 { margin: 0; font-size: 18px; }
+    header .sub { font-size: 12px; opacity: 0.9; margin-top: 2px; }
+    .top-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 13px;
+      border-radius: 8px;
+      border: none;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-primary { background: var(--teal); color: #fff; }
+    .btn-navy { background: var(--navy); color: #fff; }
+    .btn-red { background: var(--red); color: #fff; }
+    .btn-ghost { background: rgba(255,255,255,0.16); color: #fff; }
+    .btn-outline { background: #fff; color: var(--navy); border: 1.5px solid var(--navy); }
+    main { max-width: 1380px; margin: 18px auto 40px; padding: 0 16px; }
+
+    .login-wrap {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: linear-gradient(135deg, var(--teal-dark), var(--navy));
+    }
+    .login-card {
+      background: #fff;
+      border-radius: 14px;
+      padding: 26px 24px;
+      width: 100%;
+      max-width: 410px;
+      box-shadow: 0 14px 36px rgba(0,0,0,0.28);
+      border-top: 5px solid var(--teal);
+    }
+    .login-card h2 { margin: 0 0 6px; color: var(--navy); font-size: 20px; }
+    .login-card p { margin: 0 0 16px; font-size: 13px; color: var(--muted); }
+    .field { margin-bottom: 12px; }
+    .field label { display: block; font-size: 12.5px; font-weight: 700; margin-bottom: 4px; color: #334155; }
+    .field input { width: 100%; padding: 9px 11px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px; }
+    .err-box {
+      background: #fef2f2;
+      border-left: 4px solid var(--red);
+      color: #991b1b;
+      padding: 9px 11px;
+      border-radius: 8px;
+      font-size: 13px;
+      margin-bottom: 12px;
+    }
+
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .kpi {
+      background: var(--card);
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 14px 16px;
+      border-left: 4px solid var(--teal);
+    }
+    .kpi.red { border-left-color: var(--red); }
+    .kpi.navy { border-left-color: var(--navy); }
+    .kpi.warn { border-left-color: var(--warn); }
+    .kpi .lbl { font-size: 12px; color: var(--muted); font-weight: 600; }
+    .kpi .val { font-size: 26px; font-weight: 800; color: var(--navy); margin-top: 2px; }
+    .kpi .sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+    .panel {
+      background: var(--card);
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    .grid-2 .panel { margin-bottom: 0; }
+    .panel h3 {
+      margin: 0 0 12px;
+      font-size: 15px;
+      color: var(--navy);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .bar-list { display: flex; flex-direction: column; gap: 7px; }
+    .bar-item { font-size: 12.5px; }
+    .bar-head { display: flex; justify-content: space-between; margin-bottom: 3px; font-weight: 600; }
+    .bar-track { height: 9px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
+    .bar-fill { height: 100%; background: var(--teal); border-radius: 999px; }
+    .bar-fill.navy { background: var(--navy); }
+    .bar-fill.red { background: var(--red); }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: #e0f2fe;
+      color: #0369a1;
+      margin: 1px 2px 1px 0;
+    }
+    .badge.pae { background: #ccfbf1; color: #115e59; }
+    .badge.mat { background: #e0e7ff; color: #1e3a8a; }
+    .badge.warn { background: #fef3c7; color: #92400e; }
+    .badge.red { background: #fee2e2; color: #991b1b; }
+    .badge.ok { background: #d1fae5; color: #065f46; }
+
+    .filters {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .filters input, .filters select {
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 13px;
+      background: #fff;
+    }
+    .filters input { flex: 1; min-width: 220px; }
+
+    .table-wrap { overflow: auto; max-height: 560px; border: 1px solid #e2e8f0; border-radius: 10px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th {
+      position: sticky;
+      top: 0;
+      background: var(--navy);
+      color: #fff;
+      text-align: left;
+      padding: 9px 8px;
+      white-space: nowrap;
+      z-index: 2;
+    }
+    td { padding: 7px 8px; border-bottom: 1px solid #e2e8f0; vertical-align: top; }
+    tr:nth-child(even) td { background: #f8fafc; }
+    tr:hover td { background: #f0fdfa; }
+
+    .modal-bg {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.6);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+    .modal {
+      background: #fff;
+      border-radius: 14px;
+      max-width: 760px;
+      width: 100%;
+      max-height: 88vh;
+      overflow-y: auto;
+      padding: 20px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.3);
+    }
+    .detail-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 8px;
+      font-size: 13px;
+    }
+    .detail-item { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 8px 10px; }
+    .detail-item .k { font-size: 11px; color: var(--muted); font-weight: 700; text-transform: uppercase; }
+    .detail-item .v { margin-top: 2px; font-weight: 600; color: var(--text); }
+  </style>
+</head>
+<body>
+  <!-- LOGIN ADMIN SOCIAL -->
+  <div id="login-view" class="login-wrap">
+    <div class="login-card">
+      <h2>🤝 Panel Admin Social 2027</h2>
+      <p>Caracterización socioeconómica unificada (<strong>PAE 2027 + Matrícula 6B</strong>). Acceso exclusivo para los 5 administradores autorizados del Liceo de Huara.</p>
+      <div id="login-err" class="err-box hidden"></div>
+      <form id="login-form">
+        <div class="field">
+          <label for="l-rut">RUT Administrador</label>
+          <input type="text" id="l-rut" required placeholder="Ej: 17.115.415-4" autocomplete="username" />
+        </div>
+        <div class="field">
+          <label for="l-pass">Contraseña Admin</label>
+          <input type="password" id="l-pass" required placeholder="Ingresa tu contraseña" autocomplete="current-password" />
+        </div>
+        <button type="submit" id="l-btn" class="btn btn-primary" style="width:100%;justify-content:center;padding:11px;">
+          🔐 Ingresar al Panel Social
+        </button>
+      </form>
+      <div style="margin-top:14px;display:flex;justify-content:space-between;font-size:12.5px;">
+        <a href="/pae/admin" style="color:var(--navy);">Panel PAE →</a>
+        <a href="/matriculas/admin" style="color:var(--navy);">Panel Matrículas →</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- APP SOCIAL -->
+  <div id="app-view" class="hidden">
+    <header>
+      <div>
+        <h1>🤝 Panel Admin Social 2027 — Caracterización Socioeconómica Unificada</h1>
+        <div class="sub" id="user-badge">Cargando datos...</div>
+      </div>
+      <div class="top-actions">
+        <a href="/pae/admin" class="btn btn-ghost">🍽️ Panel PAE</a>
+        <a href="/matriculas/admin" class="btn btn-ghost">📋 Panel Matrículas</a>
+        <button type="button" id="btn-refresh" class="btn btn-ghost">↻ Actualizar</button>
+        <button type="button" id="btn-logout" class="btn btn-red">Salir</button>
+      </div>
+    </header>
+
+    <main>
+      <div id="kpi-box" class="kpis"></div>
+
+      <div class="grid-2">
+        <div class="panel">
+          <h3>📉 Distribución por Tramo RSH</h3>
+          <div id="chart-rsh" class="bar-list"></div>
+        </div>
+        <div class="panel">
+          <h3>💰 Distribución por Ingreso Promedio del Hogar</h3>
+          <div id="chart-ingreso" class="bar-list"></div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="panel">
+          <h3>🏠 Composición Familiar y Vivienda (Matrícula 6B)</h3>
+          <div id="chart-familia" class="bar-list"></div>
+        </div>
+        <div class="panel">
+          <h3>⚠️ Alertas y Criterios de Vulnerabilidad (PAE 2027)</h3>
+          <div id="chart-vuln" class="bar-list"></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>
+          <span>👨‍👩‍👧‍👦 Nómina Social Consolidada (<span id="count-filtered">0</span> familias/estudiantes)</span>
+          <button type="button" id="btn-export-csv" class="btn btn-primary">📥 Exportar Informe Social (CSV Excel)</button>
+        </h3>
+        <div class="filters">
+          <input type="text" id="q-search" placeholder="Buscar por nombre, RUT, curso, apoderado o localidad..." />
+          <select id="q-source">
+            <option value="">Todas las fuentes (PAE + Matrícula)</option>
+            <option value="AMBOS">En PAE y Matrícula</option>
+            <option value="PAE">Con Postulación PAE 2027</option>
+            <option value="MATRICULA">Con Ficha Matrícula 2027</option>
+          </select>
+          <select id="q-rsh">
+            <option value="">Todos los tramos RSH</option>
+            <option value="0-40">0% – 40%</option>
+            <option value="41-50">41% – 50%</option>
+            <option value="51-60">51% – 60%</option>
+            <option value="61-70">61% – 70%</option>
+            <option value="71-80">71% – 80%</option>
+            <option value="81-90">81% – 90%</option>
+            <option value="91-100">91% – 100%</option>
+            <option value="NO_SABE">No sabe / Sin RSH</option>
+          </select>
+          <select id="q-alerta">
+            <option value="">Todas las situaciones</option>
+            <option value="PRIORITARIO">Prioritario (RSH 0–40% o Ingreso &lt; $600k)</option>
+            <option value="VULNERABILIDAD">Con criterios de vulnerabilidad PAE</option>
+            <option value="CESANTIA">Cesantía / Sin ingresos</option>
+            <option value="SIN_INTERNET">Sin internet hogar</option>
+            <option value="CARTOLA">Con Cartola RSH adjunta</option>
+          </select>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Fuente</th>
+                <th>Curso 2027</th>
+                <th>RUT</th>
+                <th>Estudiante</th>
+                <th>Apoderado / Contacto</th>
+                <th>RSH / Ingreso</th>
+                <th>Hogar / Vivienda / Laboral</th>
+                <th>Vulnerabilidad / Alertas</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="rows-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- MODAL FICHA SOCIAL CONSOLIDADA -->
+  <div id="modal-bg" class="modal-bg hidden">
+    <div class="modal">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <h3 id="modal-title" style="margin:0;color:var(--navy);">Ficha Social Consolidada</h3>
+        <button type="button" id="btn-close-modal" class="btn btn-outline">Cerrar ✕</button>
+      </div>
+      <div id="modal-body" class="detail-grid"></div>
+    </div>
+  </div>
+
+  <script>
+    const GS_URL = "https://script.google.com/macros/s/AKfycbwUy-JOB2Ag4JIIoRlcX4Mr9OVQLCSvwOs_B0drR6xNN74UYDsP7tdrEb7kwDgKVqR-/exec";
+    const SOCIAL_SES_KEY = "huara_social_2027_admin_ses";
+
+    const INGRESO_LABELS = {
+      SIN_INGRESOS: "Sin ingresos",
+      MENOS_600K: "Menos de $600.000",
+      "600K_1M": "Entre $600.000 y $1.000.000",
+      "1M_2M": "Entre $1.000.000 y $2.000.000",
+      MAS_2M: "Más de $2.000.000"
+    };
+
+    const CRIT_LABELS = {
+      ENFERMEDAD_BASE: "Enfermedad de base",
+      EMBARAZO_MAPATERNIDAD: "Embarazo / Mapaternidad",
+      CESANTIA_INGRESOS: "Cesantía / Pérdida ingresos",
+      MONOPARENTAL_ABUELOS: "Monoparental / Abuelos",
+      ALERGIA_CELIAQUIA: "Alergia / Celiaquía",
+      OTRO: "Otra situación",
+      NINGUNA: "Ninguna"
+    };
+
+    let session = null; // { rut, clave, paeToken, user }
+    let mergedList = [];
+
+    const $ = (id) => document.getElementById(id);
+    const esc = (s) => String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+    const cleanRut = (r) => String(r || "").replace(/[^0-9a-zA-Z]/g, "").toUpperCase();
+
+    function normRsh(v) {
+      const s = String(v || "").trim().toUpperCase().replace(/[% ]/g, "").replace("–", "-");
+      if (!s) return "";
+      if (s.includes("NO")) return "NO_SABE";
+      return s;
+    }
+
+    function normIngreso(v) {
+      if (!v) return "";
+      if (INGRESO_LABELS[v]) return INGRESO_LABELS[v];
+      return String(v).trim();
+    }
+
+    function mergeData(paeRows, matRows) {
+      const map = new Map();
+
+      // 1. Ingresar postulaciones PAE 2027 vigentes
+      (paeRows || []).filter(r => r.postulo_pae_2027).forEach(p => {
+        const rk = cleanRut(p.rut_norm);
+        if (!rk) return;
+        map.set(rk, {
+          rut: rk,
+          enPae: true,
+          enMat: false,
+          nombre: p.nombre_efectivo || p.nombre_lirmi || "",
+          curso: p.curso_2027 || "",
+          apoderado: p.apoderado_nombre_pae || "",
+          telefono: p.telefono_efectivo || "",
+          email: p.email_efectivo || "",
+          localidad: p.comuna_localidad || "",
+          sector: p.sector || "",
+          rsh: normRsh(p.rsh_tramo),
+          ingreso: normIngreso(p.ingreso_hogar_tramo),
+          personasHogar: "",
+          composicion: "",
+          vivienda: "",
+          laboral: "",
+          internet: "",
+          hermanos: p.cantidad_hermanos_liceo || 0,
+          criterios: Array.isArray(p.criterios_vulnerabilidad) ? p.criterios_vulnerabilidad : [],
+          criterioOtro: p.criterio_otro_detalle || "",
+          tieneCartola: !!p.tiene_cartola_rsh,
+          postulacionId: p.postulacion_id || null,
+          rshValidado: !!p.rsh_validado,
+          transporte: p.usa_transporte_escolar ? "Sí" : "No",
+          junaeb: "",
+          pie: "",
+          infoAdicional: "",
+          rawPae: p,
+          rawMat: null
+        });
+      });
+
+      // 2. Cruzar con Matrícula 2027 (Sección 6B)
+      (matRows || []).forEach(m => {
+        const rk = cleanRut(m["RUN"]);
+        if (!rk) return;
+        const tit = [m["Apoderado titular - Nombres"], m["Apoderado titular - Apellido Paterno"]].filter(Boolean).join(" ");
+        const existing = map.get(rk);
+        if (existing) {
+          existing.enMat = true;
+          existing.rawMat = m;
+          if (!existing.nombre) existing.nombre = m["Nombre completo"] || "";
+          if (!existing.curso) existing.curso = m["Curso"] || "";
+          if (!existing.apoderado) existing.apoderado = tit;
+          if (!existing.telefono) existing.telefono = m["Apoderado titular - Teléfono Celular"] || "";
+          if (!existing.email) existing.email = m["Apoderado titular - Email"] || "";
+          if (!existing.localidad) existing.localidad = m["Sector / Localidad"] || "";
+          if (!existing.rsh) existing.rsh = normRsh(m["Social - Tramo RSH"]);
+          if (!existing.ingreso) existing.ingreso = normIngreso(m["Social - Ingreso mensual bruto hogar"]);
+          existing.personasHogar = m["Social - Personas en el hogar"] || "";
+          existing.composicion = m["Social - Composición familiar"] || "";
+          existing.vivienda = m["Social - Situación vivienda"] || "";
+          existing.laboral = m["Social - Situación laboral sostenedor"] || "";
+          existing.internet = m["Social - Acceso a internet hogar"] || "";
+          existing.junaeb = m["Alimentación JUNAEB"] || "";
+          existing.pie = m["Permanencia PIE"] || "";
+          if (m["¿Requiere transporte escolar?"] === "Sí") existing.transporte = "Sí";
+          existing.infoAdicional = m["Información adicional familia"] || "";
+        } else {
+          map.set(rk, {
+            rut: rk,
+            enPae: false,
+            enMat: true,
+            nombre: m["Nombre completo"] || "",
+            curso: m["Curso"] || "",
+            apoderado: tit,
+            telefono: m["Apoderado titular - Teléfono Celular"] || "",
+            email: m["Apoderado titular - Email"] || "",
+            localidad: m["Sector / Localidad"] || "",
+            sector: "",
+            rsh: normRsh(m["Social - Tramo RSH"]),
+            ingreso: normIngreso(m["Social - Ingreso mensual bruto hogar"]),
+            personasHogar: m["Social - Personas en el hogar"] || "",
+            composicion: m["Social - Composición familiar"] || "",
+            vivienda: m["Social - Situación vivienda"] || "",
+            laboral: m["Social - Situación laboral sostenedor"] || "",
+            internet: m["Social - Acceso a internet hogar"] || "",
+            hermanos: 0,
+            criterios: [],
+            criterioOtro: "",
+            tieneCartola: false,
+            postulacionId: null,
+            rshValidado: false,
+            transporte: m["¿Requiere transporte escolar?"] || "",
+            junaeb: m["Alimentación JUNAEB"] || "",
+            pie: m["Permanencia PIE"] || "",
+            infoAdicional: m["Información adicional familia"] || "",
+            rawPae: null,
+            rawMat: m
+          });
+        }
+      });
+
+      return Array.from(map.values()).sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
+    }
+
+    function renderBarChart(containerId, countsObj, colorClass = "") {
+      const box = $(containerId);
+      const entries = Object.entries(countsObj).filter(([k, v]) => k && v > 0).sort((a, b) => b[1] - a[1]);
+      if (!entries.length) {
+        box.innerHTML = '<div style="color:var(--muted);font-size:13px;">Sin datos registrados aún.</div>';
+        return;
+      }
+      const max = Math.max(...entries.map(e => e[1]), 1);
+      box.innerHTML = entries.map(([label, val]) => `
+        <div class="bar-item">
+          <div class="bar-head"><span>${esc(label)}</span><span>${val}</span></div>
+          <div class="bar-track"><div class="bar-fill ${colorClass}" style="width:${Math.round((val / max) * 100)}%"></div></div>
+        </div>
+      `).join("");
+    }
+
+    function isPrioritario(r) {
+      return r.rsh === "0-40" || r.ingreso === "Sin ingresos" || r.ingreso === "Menos de $600.000";
+    }
+
+    function renderAll() {
+      const total = mergedList.length;
+      const rsh040 = mergedList.filter(r => r.rsh === "0-40").length;
+      const bajoIng = mergedList.filter(r => r.ingreso === "Sin ingresos" || r.ingreso === "Menos de $600.000").length;
+      const cesantia = mergedList.filter(r => r.criterios.includes("CESANTIA_INGRESOS") || (r.laboral || "").includes("Cesante")).length;
+      const sinNet = mergedList.filter(r => r.internet === "Sin acceso a internet").length;
+      const cartolas = mergedList.filter(r => r.tieneCartola).length;
+
+      $("kpi-box").innerHTML = `
+        <div class="kpi navy"><div class="lbl">Familias Caracterizadas</div><div class="val">${total}</div><div class="sub">Cruce PAE 2027 + Matrícula 6B</div></div>
+        <div class="kpi red"><div class="lbl">Tramo RSH 0% – 40%</div><div class="val">${rsh040}</div><div class="sub">Mayor vulnerabilidad</div></div>
+        <div class="kpi warn"><div class="lbl">Ingreso &lt; $600k / Sin ing.</div><div class="val">${bajoIng}</div><div class="sub">Prioridad socioeconómica</div></div>
+        <div class="kpi red"><div class="lbl">Cesantía / Pérdida Ingresos</div><div class="val">${cesantia}</div><div class="sub">Requiere seguimiento social</div></div>
+        <div class="kpi"><div class="lbl">Cartolas RSH Adjuntas</div><div class="val">${cartolas}</div><div class="sub">En bóveda privada</div></div>
+        <div class="kpi warn"><div class="lbl">Sin Internet Hogar</div><div class="val">${sinNet}</div><div class="sub">Brecha digital (Matrícula 6B)</div></div>
+      `;
+
+      const cRsh = {}, cIng = {}, cFam = {}, cVuln = {};
+      mergedList.forEach(r => {
+        if (r.rsh) {
+          const lbl = r.rsh === "NO_SABE" ? "No sabe / Sin RSH" : r.rsh + "%";
+          cRsh[lbl] = (cRsh[lbl] || 0) + 1;
+        }
+        if (r.ingreso) cIng[r.ingreso] = (cIng[r.ingreso] || 0) + 1;
+        if (r.composicion) cFam[r.composicion] = (cFam[r.composicion] || 0) + 1;
+        if (r.vivienda) cFam["Vivienda: " + r.vivienda] = (cFam["Vivienda: " + r.vivienda] || 0) + 1;
+        r.criterios.forEach(c => {
+          if (c !== "NINGUNA") {
+            const lbl = CRIT_LABELS[c] || c;
+            cVuln[lbl] = (cVuln[lbl] || 0) + 1;
+          }
+        });
+      });
+
+      renderBarChart("chart-rsh", cRsh, "navy");
+      renderBarChart("chart-ingreso", cIng, "");
+      renderBarChart("chart-familia", cFam, "navy");
+      renderBarChart("chart-vuln", cVuln, "red");
+
+      renderTable();
+    }
+
+    function getFilteredRows() {
+      const q = $("q-search").value.trim().toLowerCase();
+      const src = $("q-source").value;
+      const rsh = $("q-rsh").value;
+      const al = $("q-alerta").value;
+
+      return mergedList.filter(r => {
+        if (src === "AMBOS" && !(r.enPae && r.enMat)) return false;
+        if (src === "PAE" && !r.enPae) return false;
+        if (src === "MATRICULA" && !r.enMat) return false;
+        if (rsh && r.rsh !== rsh) return false;
+        if (al === "PRIORITARIO" && !isPrioritario(r)) return false;
+        if (al === "VULNERABILIDAD" && !r.criterios.some(c => c !== "NINGUNA")) return false;
+        if (al === "CESANTIA" && !(r.criterios.includes("CESANTIA_INGRESOS") || (r.laboral || "").includes("Cesante") || r.ingreso === "Sin ingresos")) return false;
+        if (al === "SIN_INTERNET" && r.internet !== "Sin acceso a internet") return false;
+        if (al === "CARTOLA" && !r.tieneCartola) return false;
+        if (q) {
+          const hay = [r.nombre, r.rut, r.curso, r.apoderado, r.localidad, r.composicion, r.vivienda].join(" ").toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+    }
+
+    function renderTable() {
+      const rows = getFilteredRows();
+      $("count-filtered").textContent = rows.length;
+      const tbody = $("rows-tbody");
+      if (!rows.length) {
+        tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;color:var(--muted);padding:20px;">No hay registros sociales para el filtro seleccionado.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = rows.map((r, idx) => {
+        const fuentes = [];
+        if (r.enPae) fuentes.push('<span class="badge pae">PAE</span>');
+        if (r.enMat) fuentes.push('<span class="badge mat">Matrícula</span>');
+
+        const crits = r.criterios
+          .filter(c => c !== "NINGUNA")
+          .map(c => `<span class="badge red">${esc(CRIT_LABELS[c] || c)}</span>`)
+          .join("");
+
+        const hogarParts = [r.personasHogar, r.composicion, r.vivienda, r.laboral, r.internet].filter(Boolean).join(" • ");
+        const rshTxt = r.rsh ? (r.rsh === "NO_SABE" ? "No sabe" : r.rsh + "%") : "—";
+
+        const btnRsh = r.tieneCartola && r.postulacionId
+          ? `<button type="button" class="btn btn-outline btn-rsh" data-id="${esc(r.postulacionId)}" style="padding:4px 7px;font-size:11px;">📄 RSH</button>`
+          : "";
+
+        return `
+          <tr>
+            <td style="white-space:nowrap;">${fuentes.join("")}</td>
+            <td><strong>${esc(r.curso || "—")}</strong></td>
+            <td style="font-family:Consolas,monospace;white-space:nowrap;">${esc(r.rut)}</td>
+            <td><strong>${esc(r.nombre || "—")}</strong></td>
+            <td>${esc(r.apoderado || "—")}<br><span style="color:var(--muted);">${esc(r.telefono || "")}</span></td>
+            <td><strong>${esc(rshTxt)}</strong><br><span style="color:var(--navy);font-size:11.5px;">${esc(r.ingreso || "—")}</span></td>
+            <td style="max-width:210px;font-size:11.5px;">${esc(hogarParts || "—")}</td>
+            <td style="max-width:200px;">${crits || '<span style="color:var(--muted);">—</span>'}</td>
+            <td style="white-space:nowrap;display:flex;gap:4px;">
+              ${btnRsh}
+              <button type="button" class="btn btn-navy btn-ver" data-idx="${idx}" style="padding:4px 8px;font-size:11px;">Ficha</button>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function openModal(r) {
+      $("modal-title").textContent = `${r.nombre || "Estudiante"} (${r.rut})`;
+      const items = [
+        ["Curso 2027", r.curso],
+        ["Fuentes registradas", [r.enPae ? "Postulación PAE 2027" : "", r.enMat ? "Ficha Matrícula 6B" : ""].filter(Boolean).join(" + ")],
+        ["Apoderado Titular", r.apoderado],
+        ["Teléfono / Correo", [r.telefono, r.email].filter(Boolean).join(" • ")],
+        ["Localidad / Sector", [r.localidad, r.sector].filter(Boolean).join(" • ")],
+        ["Tramo RSH", r.rsh ? (r.rsh === "NO_SABE" ? "No sabe / Sin RSH" : r.rsh + "%") : "—"],
+        ["Ingreso Promedio Hogar", r.ingreso || "—"],
+        ["Personas en el Hogar", r.personasHogar || "—"],
+        ["Composición Familiar", r.composicion || "—"],
+        ["Situación de Vivienda", r.vivienda || "—"],
+        ["Situación Laboral Sostenedor", r.laboral || "—"],
+        ["Acceso a Internet Hogar", r.internet || "—"],
+        ["Hermanos en el Liceo", r.hermanos ? String(r.hermanos) : "0"],
+        ["Transporte / JUNAEB / PIE", `Transp: ${r.transporte || "—"} | JUNAEB: ${r.junaeb || "—"} | PIE: ${r.pie || "—"}`],
+        ["Criterios Vulnerabilidad PAE", r.criterios.map(c => CRIT_LABELS[c] || c).join(", ") || "—"],
+        ["Detalle Otro Criterio", r.criterioOtro || "—"],
+        ["Antecedentes Adicionales Familia", r.infoAdicional || "—"]
+      ];
+      $("modal-body").innerHTML = items.map(([k, v]) => `
+        <div class="detail-item"><div class="k">${esc(k)}</div><div class="v">${esc(v || "—")}</div></div>
+      `).join("");
+      $("modal-bg").classList.remove("hidden");
+    }
+
+    function exportCsv() {
+      const rows = getFilteredRows();
+      if (!rows.length) return alert("No hay datos para exportar.");
+      const headers = [
+        "RUT", "Estudiante", "Curso 2027", "En PAE 2027", "En Matrícula 2027",
+        "Apoderado", "Teléfono", "Correo", "Localidad", "Sector",
+        "Tramo RSH", "Ingreso Promedio Hogar", "Personas Hogar", "Composición Familiar",
+        "Vivienda", "Situación Laboral Sostenedor", "Internet Hogar", "Hermanos Liceo",
+        "Criterios Vulnerabilidad", "Detalle Otro", "Cartola RSH Adjunta", "Transporte", "JUNAEB", "PIE", "Información Adicional"
+      ];
+      const cell = (v) => '"' + String(v ?? "").replace(/"/g, '""') + '"';
+      const lines = [headers.map(cell).join(";")];
+      rows.forEach(r => {
+        lines.push([
+          r.rut, r.nombre, r.curso, r.enPae ? "Sí" : "No", r.enMat ? "Sí" : "No",
+          r.apoderado, r.telefono, r.email, r.localidad, r.sector,
+          r.rsh, r.ingreso, r.personasHogar, r.composicion,
+          r.vivienda, r.laboral, r.internet, r.hermanos,
+          r.criterios.map(c => CRIT_LABELS[c] || c).join(" | "), r.criterioOtro,
+          r.tieneCartola ? "Sí" : "No", r.transporte, r.junaeb, r.pie, r.infoAdicional
+        ].map(cell).join(";"));
+      });
+      const blob = new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `Informe_Social_Consolidado_2027_${new Date().toISOString().slice(0,10)}.csv`;
+      a.click();
+    }
+
+    async function loadAllSources() {
+      const [paeRes, matRes] = await Promise.all([
+        fetch("/api/pae/postulaciones", {
+          headers: { Authorization: "Bearer " + session.paeToken }
+        }).then(r => r.json()).catch(() => ({ rows: [] })),
+        fetch(GS_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ action: "admin_list", authRut: session.rut, authClave: session.clave })
+        }).then(r => r.json()).catch(() => ({ rows: [] }))
+      ]);
+
+      mergedList = mergeData(paeRes.rows || [], matRes.rows || []);
+      $("user-badge").textContent = `👤 ${session.user.nombre} (${session.user.cargo}) • Actualizado: ${new Date().toLocaleTimeString("es-CL")}`;
+      $("login-view").classList.add("hidden");
+      $("app-view").classList.remove("hidden");
+      renderAll();
+    }
+
+    $("login-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      $("login-err").classList.add("hidden");
+      const rut = $("l-rut").value.replace(/[^0-9kK]/g, "").toUpperCase();
+      const clave = $("l-pass").value.trim();
+      $("l-btn").disabled = true;
+      $("l-btn").textContent = "⏳ Validando credenciales...";
+
+      try {
+        const resp = await fetch("/api/pae/auth-admin", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ rut, clave })
+        });
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok || !data.token) {
+          $("login-err").textContent = data.texto || "Credenciales inválidas o sin permiso para el Panel Social.";
+          $("login-err").classList.remove("hidden");
+          return;
+        }
+        session = { rut, clave, paeToken: data.token, user: data.usuario };
+        sessionStorage.setItem(SOCIAL_SES_KEY, JSON.stringify(session));
+        await loadAllSources();
+      } catch (err) {
+        $("login-err").textContent = "Error de conexión al validar el acceso.";
+        $("login-err").classList.remove("hidden");
+      } finally {
+        $("l-btn").disabled = false;
+        $("l-btn").textContent = "🔐 Ingresar al Panel Social";
+      }
+    });
+
+    $("q-search").addEventListener("input", renderTable);
+    $("q-source").addEventListener("change", renderTable);
+    $("q-rsh").addEventListener("change", renderTable);
+    $("q-alerta").addEventListener("change", renderTable);
+    $("btn-export-csv").addEventListener("click", exportCsv);
+    $("btn-refresh").addEventListener("click", () => session && loadAllSources());
+    $("btn-close-modal").addEventListener("click", () => $("modal-bg").classList.add("hidden"));
+    $("modal-bg").addEventListener("click", (e) => { if (e.target === $("modal-bg")) $("modal-bg").classList.add("hidden"); });
+
+    $("rows-tbody").addEventListener("click", async (e) => {
+      const rshBtn = e.target.closest(".btn-rsh");
+      if (rshBtn) {
+        const id = rshBtn.getAttribute("data-id");
+        rshBtn.disabled = true;
+        const resp = await fetch("/api/pae/postulaciones/rsh-url", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: "Bearer " + session.paeToken },
+          body: JSON.stringify({ postulacion_id: id })
+        });
+        const data = await resp.json().catch(() => ({}));
+        rshBtn.disabled = false;
+        if (!resp.ok || !data.signedUrl) return alert("No se pudo abrir la cartola RSH.");
+        window.open(data.signedUrl, "_blank", "noopener,noreferrer");
+        return;
+      }
+
+      const verBtn = e.target.closest(".btn-ver");
+      if (verBtn) {
+        const rows = getFilteredRows();
+        const r = rows[Number(verBtn.getAttribute("data-idx"))];
+        if (r) openModal(r);
+      }
+    });
+
+    $("btn-logout").addEventListener("click", () => {
+      sessionStorage.removeItem(SOCIAL_SES_KEY);
+      session = null;
+      $("app-view").classList.add("hidden");
+      $("login-view").classList.remove("hidden");
+      $("l-pass").value = "";
+    });
+
+    try {
+      const saved = sessionStorage.getItem(SOCIAL_SES_KEY);
+      if (saved) {
+        session = JSON.parse(saved);
+        loadAllSources();
+      }
+    } catch (e) {}
+  </script>
+</body>
+</html>
