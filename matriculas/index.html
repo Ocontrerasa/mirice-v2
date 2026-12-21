@@ -2680,6 +2680,43 @@
       hermanosListEl.innerHTML = "";
       siblings.forEach(s => addHermanoRow(s.f_nombre || "", s.f_curso || ""));
       updateConditionalBlocks();
+
+      // Si algún hermano ya fue matriculado en otro PC, traer sus datos familiares actualizados desde Google Sheets
+      const enrolledSibs = siblings.filter(s => cloudEnrolled && cloudEnrolled[cleanId(s.f_run)]);
+      if (enrolledSibs.length && authCredentials) {
+        callSecureApi({
+          action: "get_sibling_family",
+          authRut: authCredentials.rut,
+          authClave: authCredentials.clave,
+          runs: enrolledSibs.map(s => s.f_run)
+        }).then(res => {
+          if (!res || !res.ok || !res.found || !res.family) return;
+          const f = res.family;
+          const mapCols = {
+            f_dir: "Dirección", f_sector: "Sector / Localidad", f_comuna: "Comuna",
+            f_vive_con: "Vive con", f_req_transp: "¿Requiere transporte escolar?", f_recorrido: "Recorrido transporte escolar",
+            f_mad_nom: "Madre - Nombres", f_mad_pat: "Madre - Apellido Paterno", f_mad_mat: "Madre - Apellido Materno",
+            f_mad_doc_tipo: "Madre - Tipo Documento", f_mad_run: "Madre - Número de documento", f_mad_cel: "Madre - Teléfono Celular", f_mad_email: "Madre - Email", f_mad_dir: "Madre - Dirección",
+            f_pad_nom: "Padre - Nombres", f_pad_pat: "Padre - Apellido Paterno", f_pad_mat: "Padre - Apellido Materno",
+            f_pad_doc_tipo: "Padre - Tipo Documento", f_pad_run: "Padre - Número de documento", f_pad_cel: "Padre - Teléfono Celular", f_pad_email: "Padre - Email", f_pad_dir: "Padre - Dirección",
+            f_tit_nom: "Apoderado titular - Nombres", f_tit_pat: "Apoderado titular - Apellido Paterno", f_tit_mat: "Apoderado titular - Apellido Materno",
+            f_tit_doc_tipo: "Apoderado titular - Tipo Documento", f_tit_run: "Apoderado titular - Número de documento", f_tit_vin: "Apoderado titular - Vínculo Familiar",
+            f_tit_cel: "Apoderado titular - Teléfono Celular", f_tit_email: "Apoderado titular - Email", f_tit_dir: "Apoderado titular - Dirección", f_tit_com: "Apoderado titular - Comuna",
+            f_sup_nom: "Apoderado suplente - Nombres", f_sup_pat: "Apoderado suplente - Apellido Paterno", f_sup_mat: "Apoderado suplente - Apellido Materno",
+            f_sup_doc_tipo: "Apoderado suplente - Tipo Documento", f_sup_run: "Apoderado suplente - Número de documento", f_sup_vin: "Apoderado suplente - Vínculo Familiar",
+            f_sup_cel: "Apoderado suplente - Teléfono Celular", f_sup_dir: "Apoderado suplente - Dirección", f_sup_com: "Apoderado suplente - Comuna",
+            f_soc_integrantes: "Social - Personas en el hogar", f_soc_composicion: "Social - Composición familiar",
+            f_soc_ingreso: "Social - Ingreso mensual bruto hogar", f_soc_rsh: "Social - Tramo RSH",
+            f_soc_vivienda: "Social - Situación vivienda", f_soc_laboral: "Social - Situación laboral sostenedor", f_soc_internet: "Social - Acceso a internet hogar"
+          };
+          const patch = {};
+          Object.entries(mapCols).forEach(([id, col]) => {
+            if (f[col]) patch[id] = f[col];
+          });
+          fillFields(patch);
+          showToast(`👨‍👩‍👧‍👦 Datos familiares actualizados desde la matrícula de ${f["Nombre completo"] || "su hermano/a"}`);
+        }).catch(() => {});
+      }
       return siblings.length;
     }
 
