@@ -271,7 +271,10 @@
         </div>
         <div class="field">
           <label for="l-pass">Clave de acceso</label>
-          <input type="password" id="l-pass" required placeholder="Ingresa tu clave" autocomplete="current-password" />
+          <div style="position:relative;display:flex;align-items:center;">
+            <input type="password" id="l-pass" required placeholder="Ingresa tu clave" autocomplete="current-password" style="padding-right:42px;width:100%;" />
+            <button type="button" id="btn-toggle-l-pass" title="Mostrar/ocultar clave" style="position:absolute;right:8px;background:none;border:none;cursor:pointer;font-size:16px;padding:4px;color:#475569;">👁️</button>
+          </div>
         </div>
         <button type="submit" id="l-btn" class="btn btn-primary" style="width:100%;justify-content:center;padding:11px;">
           🔐 Ingresar al Panel Admin
@@ -778,7 +781,12 @@
     $("btn-export-csv").addEventListener("click", exportCsv);
     $("btn-refresh").addEventListener("click", () => creds && loadSessionAndData());
     $("btn-close-modal").addEventListener("click", () => $("modal-bg").classList.add("hidden"));
-    $("modal-bg").addEventListener("click", (e) => { if (e.target === $("modal-bg") && !modalEditMode) $("modal-bg").classList.add("hidden"); });
+    $("btn-toggle-l-pass").addEventListener("click", () => {
+      const inp = $("l-pass");
+      const show = inp.type === "password";
+      inp.type = show ? "text" : "password";
+      $("btn-toggle-l-pass").textContent = show ? "🙈" : "👁️";
+    });
 
     $("rows-tbody").addEventListener("click", (e) => {
       const btn = e.target.closest(".btn-ver");

@@ -788,7 +788,10 @@
         </div>
         <div class="field" style="margin-bottom:16px">
           <label for="login-pass">Clave de acceso</label>
-          <input type="password" id="login-pass" required placeholder="Ingresa tu clave asignada" autocomplete="current-password" />
+          <div style="position:relative;display:flex;align-items:center;">
+            <input type="password" id="login-pass" required placeholder="Ingresa tu clave asignada" autocomplete="current-password" style="padding-right:42px;width:100%;" />
+            <button type="button" id="btn-toggle-login-pass" title="Mostrar/ocultar clave" style="position:absolute;right:8px;background:none;border:none;cursor:pointer;font-size:16px;padding:4px;color:#475569;">👁️</button>
+          </div>
         </div>
         <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;padding:11px">
           🔐 Ingresar al Sistema de Matrícula
@@ -1750,6 +1753,14 @@
       return await resp.json();
     }
 
+    document.getElementById("btn-toggle-login-pass").addEventListener("click", () => {
+      const inp = document.getElementById("login-pass");
+      const btn = document.getElementById("btn-toggle-login-pass");
+      const show = inp.type === "password";
+      inp.type = show ? "text" : "password";
+      btn.textContent = show ? "🙈" : "👁️";
+    });
+
     document.getElementById("login-form").addEventListener("submit", async (e) => {
       e.preventDefault();
       const rutClean = document.getElementById("login-rut").value.replace(/[^0-9kK]/g, "").toUpperCase();
@@ -2666,13 +2677,7 @@
     }
 
     document.getElementById("btn-print-both").addEventListener("click", () => {
-      const d = collectData();
-      if (!d["Folio Provisorio"]) {
-        const runKey = normRun(d["RUN / IPE"] || "");
-        const existing = cloudEnrolled[runKey];
-        d["Folio Provisorio"] = (existing && (existing.folio || existing["Folio Provisorio"])) || generarFolioProvisorioUnico();
-      }
-      renderAndPrintDual(d);
+      renderAndPrintDual(collectData());
     });
 
     // Precarga SEGURA entregada por servidor tras login (CERO datos expuestos en el HTML)
