@@ -2460,7 +2460,7 @@
 
     function buildFullCopyHtml(d, copyTitle, badgeBg, qrSvg) {
       const e = escHtml;
-      const folio = d["Folio Provisorio"] || "VISTA PREVIA";
+      const folio = d["Folio Provisorio"] || d.folio || "VISTA PREVIA";
       const madFull = `${d["Madre - Nombres"]} ${d["Madre - Apellido Paterno"]} ${d["Madre - Apellido Materno"]}`.trim();
       const padFull = `${d["Padre - Nombres"]} ${d["Padre - Apellido Paterno"]} ${d["Padre - Apellido Materno"]}`.trim();
       const titFull = `${d["Apoderado titular - Nombres"]} ${d["Apoderado titular - Apellido Paterno"]} ${d["Apoderado titular - Apellido Materno"]}`.trim();
@@ -2586,7 +2586,7 @@
 
     function buildGuardianReceiptHtml(d, qrSvg) {
       const e = escHtml;
-      const folio = d["Folio Provisorio"] || "VISTA PREVIA";
+      const folio = d["Folio Provisorio"] || d.folio || "VISTA PREVIA";
       const chk = (val) => val === "Sí" ? "<strong>[ X ] SÍ</strong>" : "<strong>[ &nbsp; ] NO</strong>";
       const titFull = `${d["Apoderado titular - Nombres"]} ${d["Apoderado titular - Apellido Paterno"]} ${d["Apoderado titular - Apellido Materno"]}`.trim();
       const supFull = `${d["Apoderado suplente - Nombres"]} ${d["Apoderado suplente - Apellido Paterno"]} ${d["Apoderado suplente - Apellido Materno"]}`.trim();
@@ -2666,7 +2666,13 @@
     }
 
     document.getElementById("btn-print-both").addEventListener("click", () => {
-      renderAndPrintDual(collectData());
+      const d = collectData();
+      if (!d["Folio Provisorio"]) {
+        const runKey = normRun(d["RUN / IPE"] || "");
+        const existing = cloudEnrolled[runKey];
+        d["Folio Provisorio"] = (existing && (existing.folio || existing["Folio Provisorio"])) || generarFolioProvisorioUnico();
+      }
+      renderAndPrintDual(d);
     });
 
     // Precarga SEGURA entregada por servidor tras login (CERO datos expuestos en el HTML)
