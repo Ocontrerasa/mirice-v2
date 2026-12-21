@@ -2592,6 +2592,18 @@
       renderAndPrintDual(collectData());
     });
 
+    // Reimpresión exacta de duplicado oficial desde /matriculas/admin
+    try {
+      if (new URLSearchParams(window.location.search).get("reprint") === "1") {
+        const rawReprint = localStorage.getItem("huara_reprint_record_2027");
+        if (rawReprint) {
+          localStorage.removeItem("huara_reprint_record_2027");
+          const rec = JSON.parse(rawReprint);
+          setTimeout(() => renderAndPrintDual(rec), 250);
+        }
+      }
+    } catch (e) {}
+
     // Precarga SEGURA entregada por servidor tras login (CERO datos expuestos en el HTML)
     let BASE_2026 = {};
     let BASE_LIST = [];

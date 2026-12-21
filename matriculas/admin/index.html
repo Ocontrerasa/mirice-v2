@@ -375,7 +375,7 @@
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:8px;flex-wrap:wrap;">
         <h3 id="modal-title" style="margin:0;color:var(--navy);">Ficha del Estudiante</h3>
         <div style="display:flex;gap:8px;">
-          <button type="button" id="btn-print-modal" class="btn btn-primary">🖨️ Imprimir Ficha</button>
+          <button type="button" id="btn-print-modal" class="btn btn-primary">🖨️ Imprimir Duplicado Oficial</button>
           <button type="button" id="btn-close-modal" class="btn btn-outline">Cerrar ✕</button>
         </div>
       </div>
@@ -551,26 +551,12 @@
 
     $("btn-print-modal").addEventListener("click", () => {
       if (!currentModalRow) return;
-      const r = currentModalRow;
-      const rowsHtml = Object.entries(r)
-        .filter(([, v]) => String(v || "").trim() !== "")
-        .map(([k, v]) => `<tr><td class="lbl">${esc(k)}</td><td>${esc(v)}</td></tr>`)
-        .join("");
-      $("print-area").innerHTML = `
-        <div class="p-head">
-          <div>
-            <h2>FICHA DE MATRÍCULA 2027 — LICEO DE HUARA</h2>
-            <div style="font-size:8pt;color:#475569;">Reimpresión desde Panel Admin • ${esc(r["Actualizado el"] || "")}</div>
-          </div>
-          <div class="p-folio">${esc(r["Folio Provisorio"] || "SIN FOLIO")}</div>
-        </div>
-        <table class="p-table">${rowsHtml}</table>
-        <div class="p-signs">
-          <div class="p-sign-line">Firma Apoderado Titular</div>
-          <div class="p-sign-line">Timbre y Firma Liceo: ${esc(r["Funcionario que registra"] || "Liceo de Huara")}</div>
-        </div>
-      `;
-      setTimeout(() => window.print(), 120);
+      try {
+        localStorage.setItem("huara_reprint_record_2027", JSON.stringify(currentModalRow));
+        window.open("/matriculas?reprint=1", "_blank", "noopener");
+      } catch (e) {
+        alert("No se pudo abrir la vista de duplicado.");
+      }
     });
 
     function exportCsv() {
