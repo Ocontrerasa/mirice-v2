@@ -2852,6 +2852,20 @@
       banner.className = "status-banner show old";
       banner.innerHTML = `<span>✅ <strong>Base real 2026 lista (${BASE_LIST.length} estudiantes):</strong> Escribe cualquier RUN, IPE o apellido arriba para precargar sus datos automáticamente.</span><span>Liceo de Huara 2027</span>`;
     }
+
+    // Reimpresión directa de duplicado oficial desde /matriculas/admin (?reprint=1)
+    (function handleAdminReprint() {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        if (params.get("reprint") !== "1") return;
+        const raw = localStorage.getItem("huara_reprint_record_2027");
+        if (!raw) return;
+        const row = JSON.parse(raw);
+        const overlay = document.getElementById("login-overlay");
+        if (overlay) overlay.classList.add("hidden");
+        renderAndPrintDual(row);
+      } catch (e) {}
+    })();
   </script>
 </body>
 </html>
