@@ -1391,16 +1391,99 @@
           <div class="card-head">
             <div class="card-head-left">
               <div>
-                <h3>6B. Información Adicional de la Familia</h3>
-                <p>Espacio abierto para cualquier antecedente relevante que deseen incorporar.</p>
+                <h3>6B. Contexto Socioeconómico y Familiar del Hogar</h3>
+                <p>Información confidencial con fines exclusivamente socioeducativos y de orientación para beneficios estudiantiles (Ley 19.628).</p>
               </div>
             </div>
-            <span class="tag tag-new">Texto Libre</span>
+            <span class="tag tag-new">Confidencial</span>
+          </div>
+          <div class="grid g-2" style="margin-bottom:12px">
+            <div class="field">
+              <label>¿Cuántas personas viven en el hogar? (incluyendo al estudiante)</label>
+              <select id="f_soc_integrantes">
+                <option value="">— Seleccionar —</option>
+                <option value="2 personas">2 personas</option>
+                <option value="3 personas">3 personas</option>
+                <option value="4 personas">4 personas</option>
+                <option value="5 personas">5 personas</option>
+                <option value="6 personas">6 personas</option>
+                <option value="7 o más personas">7 o más personas</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Composición familiar</label>
+              <select id="f_soc_composicion">
+                <option value="">— Seleccionar —</option>
+                <option value="Nuclear biparental (madre y padre)">Nuclear biparental (madre y padre)</option>
+                <option value="Monoparental (madre o padre)">Monoparental (madre o padre)</option>
+                <option value="Familia extensa (con abuelos, tíos u otros familiares)">Familia extensa (con abuelos, tíos u otros)</option>
+                <option value="Familia ensamblada / reconstituida">Familia ensamblada / reconstituida</option>
+                <option value="Al cuidado de abuelos u otro familiar">Al cuidado de abuelos u otro familiar</option>
+                <option value="Otra">Otra</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Ingreso promedio mensual total del hogar (bruto)</label>
+              <select id="f_soc_ingreso">
+                <option value="">— Seleccionar rango —</option>
+                <option value="Sin ingresos">Sin ingresos</option>
+                <option value="Menos de $600.000">Menos de $600.000</option>
+                <option value="Entre $600.000 y $1.000.000">Entre $600.000 y $1.000.000</option>
+                <option value="Entre $1.000.000 y $2.000.000">Entre $1.000.000 y $2.000.000</option>
+                <option value="Más de $2.000.000">Más de $2.000.000</option>
+                <option value="Prefiere no informar">Prefiere no informar</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Tramo Registro Social de Hogares (RSH)</label>
+              <select id="f_soc_rsh">
+                <option value="">— Seleccionar —</option>
+                <option value="0% - 40%">0% – 40%</option>
+                <option value="41% - 50%">41% – 50%</option>
+                <option value="51% - 60%">51% – 60%</option>
+                <option value="61% - 70%">61% – 70%</option>
+                <option value="71% - 80%">71% – 80%</option>
+                <option value="81% - 90%">81% – 90%</option>
+                <option value="91% - 100%">91% – 100%</option>
+                <option value="No tiene / No sabe">No tiene / No sabe</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Situación de vivienda</label>
+              <select id="f_soc_vivienda">
+                <option value="">— Seleccionar —</option>
+                <option value="Propia (pagada o con dividendo)">Propia (pagada o con dividendo)</option>
+                <option value="Arrendada">Arrendada</option>
+                <option value="Allegado / casa de familiares">Allegado / casa de familiares</option>
+                <option value="Cedida / usufructo">Cedida / usufructo</option>
+                <option value="Otra">Otra</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Situación laboral del sostenedor principal</label>
+              <select id="f_soc_laboral">
+                <option value="">— Seleccionar —</option>
+                <option value="Trabajo dependiente estable">Trabajo dependiente estable</option>
+                <option value="Trabajo independiente / por cuenta propia">Trabajo independiente / por cuenta propia</option>
+                <option value="Trabajo temporal / esporádico">Trabajo temporal / esporádico</option>
+                <option value="Cesante / sin trabajo actualmente">Cesante / sin trabajo actualmente</option>
+                <option value="Jubilado / pensionado">Jubilado / pensionado</option>
+              </select>
+            </div>
+            <div class="field" style="grid-column:1 / -1">
+              <label>Acceso a internet en el hogar</label>
+              <select id="f_soc_internet">
+                <option value="">— Seleccionar —</option>
+                <option value="Sí, internet hogar (Wi-Fi / fibra)">Sí, internet hogar (Wi-Fi / fibra)</option>
+                <option value="Solo datos móviles (celular)">Solo datos móviles (celular)</option>
+                <option value="Sin acceso a internet">Sin acceso a internet</option>
+              </select>
+            </div>
           </div>
           <div class="grid g-1">
             <div class="field">
               <label>Antecedentes adicionales (situación familiar, cuidado personal, restricciones, socioemocional, horarios, etc.)</label>
-              <textarea id="f_info_adic" rows="5" placeholder="Escriba aquí cualquier información adicional..."></textarea>
+              <textarea id="f_info_adic" rows="3" placeholder="Escriba aquí cualquier información adicional..."></textarea>
             </div>
           </div>
         </section>
@@ -2016,6 +2099,13 @@
         "Permanencia PIE": g("f_pie"),
         "Tipo Permanencia": g("f_pie_tipo"),
         "Diagnóstico": g("f_pie_diag"),
+        "Social - Personas en el hogar": g("f_soc_integrantes"),
+        "Social - Composición familiar": g("f_soc_composicion"),
+        "Social - Ingreso mensual bruto hogar": g("f_soc_ingreso"),
+        "Social - Tramo RSH": g("f_soc_rsh"),
+        "Social - Situación vivienda": g("f_soc_vivienda"),
+        "Social - Situación laboral sostenedor": g("f_soc_laboral"),
+        "Social - Acceso a internet hogar": g("f_soc_internet"),
         "Información adicional familia": g("f_info_adic"),
         "Acepta RICE": c("c_rice"),
         "Compromiso reuniones apoderados": c("c_reuniones"),
@@ -2376,9 +2466,11 @@
             <tr><td class="lbl">Modalidad de salida</td><td class="val">${e(d["Modalidad de salida"])}</td><td class="lbl">Otra persona autorizada</td><td class="val">${e(d["Otra persona autorizada retiro"] || "—")}</td></tr>
           </table>
 
-          <div class="p-sec">7. Programa de Integración Escolar (PIE) e Información Adicional</div>
+          <div class="p-sec">7. Programa de Integración Escolar (PIE), Contexto Social e Información Adicional</div>
           <table class="p-table">
             <tr><td class="lbl">Permanencia PIE / Tipo</td><td class="val">${e(d["Permanencia PIE"])} (${e(d["Tipo Permanencia"])})</td><td class="lbl">Diagnóstico / Informe</td><td class="val">${e(d["Diagnóstico"] || "Sin diagnóstico")}</td></tr>
+            <tr><td class="lbl">Hogar / Composición</td><td class="val">${e(d["Social - Personas en el hogar"] || "—")} • ${e(d["Social - Composición familiar"] || "—")}</td><td class="lbl">Ingreso Bruto / RSH</td><td class="val">${e(d["Social - Ingreso mensual bruto hogar"] || "—")} • RSH: ${e(d["Social - Tramo RSH"] || "—")}</td></tr>
+            <tr><td class="lbl">Vivienda / Laboral</td><td class="val">${e(d["Social - Situación vivienda"] || "—")} • ${e(d["Social - Situación laboral sostenedor"] || "—")}</td><td class="lbl">Internet hogar</td><td class="val">${e(d["Social - Acceso a internet hogar"] || "—")}</td></tr>
             <tr><td class="lbl">Información adicional</td><td colspan="3">${e(d["Información adicional familia"] || "Sin antecedentes adicionales.")}</td></tr>
           </table>
 
