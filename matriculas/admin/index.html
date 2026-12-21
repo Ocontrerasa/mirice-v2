@@ -768,7 +768,7 @@
     $("btn-export-csv").addEventListener("click", exportCsv);
     $("btn-refresh").addEventListener("click", () => creds && loadSessionAndData());
     $("btn-close-modal").addEventListener("click", () => $("modal-bg").classList.add("hidden"));
-    $("modal-bg").addEventListener("click", (e) => { if (e.target === $("modal-bg")) $("modal-bg").classList.add("hidden"); });
+    $("modal-bg").addEventListener("click", (e) => { if (e.target === $("modal-bg") && !modalEditMode) $("modal-bg").classList.add("hidden"); });
 
     $("rows-tbody").addEventListener("click", (e) => {
       const btn = e.target.closest(".btn-ver");
