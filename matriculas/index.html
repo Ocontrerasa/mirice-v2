@@ -1992,10 +1992,24 @@
       allInputs.forEach(el => el.classList.toggle("preloaded", flag));
     }
 
+    function formatRut(v) {
+      const c = String(v || "").replace(/[^0-9kK]/g, "").toUpperCase();
+      if (!/^\d{7,8}[0-9K]$/.test(c)) return String(v || "").trim();
+      const body = c.slice(0, -1);
+      const dv = c.slice(-1);
+      return body.replace(/\B(?=(\d{3})+(?!\d))/g, ".") + "-" + dv;
+    }
+
+    ["f_run","f_mad_run","f_pad_run","f_tit_run","f_sup_run","f_sup3_run"].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener("blur", () => { if (el.value.trim()) el.value = formatRut(el.value); });
+    });
+
     function fillFields(map) {
+      const rutIds = new Set(["f_run","f_mad_run","f_pad_run","f_tit_run","f_sup_run","f_sup3_run"]);
       Object.entries(map).forEach(([id, val]) => {
         const el = document.getElementById(id);
-        if (el) el.value = val;
+        if (el) el.value = rutIds.has(id) ? formatRut(val) : val;
       });
       document.getElementById("opt_email_dest").value = document.getElementById("f_tit_email").value || "";
       updateConditionalBlocks();
@@ -2041,7 +2055,7 @@
         "Nº matrícula": "",
         "Nombre completo": g("f_nombre"),
         "Tipo Documento Estudiante": g("f_doc_tipo"),
-        "RUN": g("f_run").replace(/[^0-9a-zA-Z]/g, "").toUpperCase(),
+        "RUN": formatRut(g("f_run")),
         "Curso": g("f_curso"),
         "Nivel": g("f_nivel"),
         "Estado": "Pre-matriculado",
