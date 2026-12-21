@@ -549,14 +549,23 @@
 
     let currentModalRow = null;
     let modalEditMode = false;
+    const PIE_COLS = new Set(["Permanencia PIE", "Tipo Permanencia", "Diagnóstico"]);
+
+    function getAdminRole() {
+      return (staffUser && staffUser.adminRole) ? staffUser.adminRole : "READ_ONLY";
+    }
 
     function renderModalContent() {
       const row = currentModalRow;
       if (!row) return;
+      const role = getAdminRole();
+      const canEditAny = role === "FULL" || role === "PIE_ONLY";
       $("modal-title").textContent = `${row["Nombre completo"] || "Estudiante"} — ${row["Folio Provisorio"] || ""}`;
-      $("btn-edit-modal").classList.toggle("hidden", modalEditMode);
+      $("btn-edit-modal").classList.toggle("hidden", modalEditMode || !canEditAny);
+      $("btn-edit-modal").textContent = role === "PIE_ONLY" ? "✏️ Editar Sección PIE" : "✏️ Editar Datos";
       $("btn-save-modal").classList.toggle("hidden", !modalEditMode);
-      $("modal-resend-box").classList.toggle("hidden", !modalEditMode);
+      $("btn-resend-direct").classList.toggle("hidden", role !== "FULL");
+      $("modal-resend-box").classList.toggle("hidden", !modalEditMode || role !== "FULL");
       $("inp-resend-email").value = row["Apoderado titular - Email"] || "";
       $("chk-resend-email").checked = false;
 
@@ -571,8 +580,9 @@
         const locked = new Set(["Folio Provisorio", "Actualizado el"]);
         body.innerHTML = keys.map(k => {
           const val = row[k] ?? "";
-          if (locked.has(k)) {
-            return `<div class="detail-item"><div class="k">${esc(k)} (fijo)</div><div class="v">${esc(val)}</div></div>`;
+          const isLocked = locked.has(k) || (role === "PIE_ONLY" && !PIE_COLS.has(k));
+          if (isLocked) {
+            return `<div class="detail-item"><div class="k">${esc(k)} (solo lectura)</div><div class="v">${esc(val)}</div></div>`;
           }
           return `<div class="detail-item"><div class="k">${esc(k)}</div><input type="text" class="edit-field" data-key="${esc(k)}" value="${esc(val)}" style="width:100%;margin-top:4px;padding:6px 8px;border:1px solid var(--border);border-radius:6px;font-size:12.5px;" /></div>`;
         }).join("");
