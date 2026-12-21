@@ -25,6 +25,10 @@
     {
       "source": "/postulacion-pae",
       "destination": "/pae-2027"
+    },
+    {
+      "source": "/pae/admin",
+      "destination": "/pae/index.html"
     }
   ],
   "headers": [
