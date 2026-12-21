@@ -1753,7 +1753,7 @@
     document.getElementById("login-form").addEventListener("submit", async (e) => {
       e.preventDefault();
       const rutClean = document.getElementById("login-rut").value.replace(/[^0-9kK]/g, "").toUpperCase();
-      const passClean = document.getElementById("login-pass").value.trim().toUpperCase();
+      const passClean = document.getElementById("login-pass").value.trim();
       const errEl = document.getElementById("login-error");
       const submitBtn = e.target.querySelector("button[type=submit]");
       submitBtn.disabled = true;
