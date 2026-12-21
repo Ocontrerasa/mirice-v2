@@ -374,10 +374,19 @@
     <div class="modal">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:8px;flex-wrap:wrap;">
         <h3 id="modal-title" style="margin:0;color:var(--navy);">Ficha del Estudiante</h3>
-        <div style="display:flex;gap:8px;">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" id="btn-edit-modal" class="btn btn-outline">✏️ Editar Datos</button>
+          <button type="button" id="btn-save-modal" class="btn btn-primary hidden">💾 Guardar Cambios</button>
           <button type="button" id="btn-print-modal" class="btn btn-primary">🖨️ Imprimir Duplicado Oficial</button>
           <button type="button" id="btn-close-modal" class="btn btn-outline">Cerrar ✕</button>
         </div>
+      </div>
+      <div id="modal-resend-box" class="hidden" style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:13px;">
+        <label style="display:flex;align-items:center;gap:8px;font-weight:700;color:var(--navy);cursor:pointer;">
+          <input type="checkbox" id="chk-resend-email" />
+          📧 Reenviar comprobante actualizado por correo al apoderado al guardar
+        </label>
+        <input type="email" id="inp-resend-email" placeholder="Correo del apoderado titular" style="margin-top:6px;width:100%;padding:7px 10px;border:1px solid var(--border);border-radius:8px;font-size:13px;" />
       </div>
       <div id="modal-body" class="detail-grid"></div>
     </div>
@@ -538,16 +547,100 @@
     }
 
     let currentModalRow = null;
+    let modalEditMode = false;
+
+    function renderModalContent() {
+      const row = currentModalRow;
+      if (!row) return;
+      $("modal-title").textContent = `${row["Nombre completo"] || "Estudiante"} — ${row["Folio Provisorio"] || ""}`;
+      $("btn-edit-modal").classList.toggle("hidden", modalEditMode);
+      $("btn-save-modal").classList.toggle("hidden", !modalEditMode);
+      $("modal-resend-box").classList.toggle("hidden", !modalEditMode);
+      $("inp-resend-email").value = row["Apoderado titular - Email"] || "";
+      $("chk-resend-email").checked = false;
+
+      const body = $("modal-body");
+      const keys = allHeaders.length ? allHeaders : Object.keys(row);
+      if (!modalEditMode) {
+        body.innerHTML = keys
+          .filter(k => String(row[k] || "").trim() !== "")
+          .map(k => `<div class="detail-item"><div class="k">${esc(k)}</div><div class="v">${esc(row[k])}</div></div>`)
+          .join("");
+      } else {
+        const locked = new Set(["Folio Provisorio", "Actualizado el"]);
+        body.innerHTML = keys.map(k => {
+          const val = row[k] ?? "";
+          if (locked.has(k)) {
+            return `<div class="detail-item"><div class="k">${esc(k)} (fijo)</div><div class="v">${esc(val)}</div></div>`;
+          }
+          return `<div class="detail-item"><div class="k">${esc(k)}</div><input type="text" class="edit-field" data-key="${esc(k)}" value="${esc(val)}" style="width:100%;margin-top:4px;padding:6px 8px;border:1px solid var(--border);border-radius:6px;font-size:12.5px;" /></div>`;
+        }).join("");
+      }
+    }
+
     function openModal(row) {
       currentModalRow = row;
-      $("modal-title").textContent = `${row["Nombre completo"] || "Estudiante"} — ${row["Folio Provisorio"] || ""}`;
-      const body = $("modal-body");
-      body.innerHTML = Object.entries(row)
-        .filter(([, v]) => String(v || "").trim() !== "")
-        .map(([k, v]) => `<div class="detail-item"><div class="k">${esc(k)}</div><div class="v">${esc(v)}</div></div>`)
-        .join("");
+      modalEditMode = false;
+      renderModalContent();
       $("modal-bg").classList.remove("hidden");
     }
+
+    $("btn-edit-modal").addEventListener("click", () => {
+      modalEditMode = true;
+      renderModalContent();
+    });
+
+    $("btn-save-modal").addEventListener("click", async () => {
+      if (!currentModalRow || !creds) return;
+      const updates = {};
+      $("modal-body").querySelectorAll(".edit-field").forEach(inp => {
+        const k = inp.getAttribute("data-key");
+        const v = inp.value.trim();
+        if (String(currentModalRow[k] ?? "").trim() !== v) {
+          updates[k] = v;
+        }
+      });
+      const resendEmail = $("chk-resend-email").checked;
+      const emailTo = $("inp-resend-email").value.trim();
+
+      $("btn-save-modal").disabled = true;
+      $("btn-save-modal").textContent = "⏳ Guardando...";
+      try {
+        const resp = await fetch(GS_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            action: "admin_update",
+            authRut: creds.rut,
+            authClave: creds.clave,
+            folio: currentModalRow["Folio Provisorio"] || "",
+            run: currentModalRow["RUN"] || "",
+            updates,
+            resendEmail,
+            emailTo
+          })
+        });
+        const data = await resp.json();
+        if (!data || !data.ok) {
+          alert(data?.error || "No se pudieron guardar los cambios.");
+          return;
+        }
+        Object.assign(currentModalRow, data.row || updates);
+        modalEditMode = false;
+        renderModalContent();
+        renderAll();
+        let msg = "✅ Datos actualizados en Google Sheets y en el panel.";
+        if (resendEmail) {
+          msg += data.emailEnviado ? "\n📧 Comprobante reenviado al apoderado." : `\n⚠️ No se pudo enviar el correo: ${data.emailError || "sin detalle"}`;
+        }
+        alert(msg);
+      } catch (err) {
+        alert("Error de conexión al guardar cambios en Google Sheets.");
+      } finally {
+        $("btn-save-modal").disabled = false;
+        $("btn-save-modal").textContent = "💾 Guardar Cambios";
+      }
+    });
 
     $("btn-print-modal").addEventListener("click", () => {
       if (!currentModalRow) return;
