@@ -144,7 +144,7 @@ const ADMIN_RUTS_PERMITIDOS = new Set([
   if (!persona || persona.rol !== rol) {
     return credencialesInvalidas();
   }
-  const esAdminAutorizado = rol === 'funcionario' && ADMIN_RUTS_PERMITIDOS.has(normalizarRut(rut));
+  const esAdminAutorizado = rol === 'funcionario' && ADMIN_RUTS_PERMITIDOS.has(rutLimpio);
   const usaClaveAdmin = esAdminAutorizado && String(clave || '').trim() === ADMIN_CLAVE_UNICA;
   if (!usaClaveAdmin && !claveCoincide(clave, persona.clave_sal, persona.clave_hash)) {
     return credencialesInvalidas();
