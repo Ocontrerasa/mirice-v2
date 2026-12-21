@@ -3318,6 +3318,20 @@
         `<span>✅ <strong>Estudiante 2026 encontrado:</strong> ${escHtml(rec.f_nombre)} (${escHtml(rec.f_doc_tipo)}: ${escHtml(rec.f_run)}) — Curso 2026: <strong>${escHtml(rec.curso_2026)}</strong> → Sugerido 2027: <strong>${escHtml(rec.f_curso)}</strong></span>` +
         `<span>Solo corrige lo que cambió</span>`;
       showToast(`Datos precargados de ${rec.f_nombre}`);
+      const runKeyEnr = normRun(rec.f_run || "");
+      if (runKeyEnr && cloudEnrolled[runKeyEnr] && authCredentials) {
+        callSecureApi({
+          action: "get_enrolled_student",
+          authRut: authCredentials.rut,
+          authClave: authCredentials.clave,
+          run: runKeyEnr
+        }).then(res => {
+          if (res && res.ok && res.record) {
+            fillFields(res.record, true);
+            showToast("Ficha 2027 actualizada cargada desde Google Sheets ✓");
+          }
+        }).catch(() => {});
+      }
     }
 
     function buscarEstudiante() {
