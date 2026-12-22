@@ -3369,7 +3369,41 @@
           run: runKeyEnr
         }).then(res => {
           if (res && res.ok && res.record) {
-            fillFields(res.record, true);
+            const SHEET_TO_ID = {
+              "Curso 2027": "f_curso", "Tipo Documento": "f_doc_tipo", "RUN / IPE": "f_run",
+              "Nombre completo": "f_nombre", "Sexo": "f_sexo", "Fecha de Nacimiento": "f_fnac",
+              "Edad al 31-03-2027": "f_edad", "Nacionalidad": "f_nac", "Etnia": "f_etnia",
+              "Correo Estudiante": "f_email", "Teléfono Celular": "f_cel", "Dirección": "f_dir",
+              "Sector / Localidad": "f_sector", "Comuna": "f_comuna", "Vive en Huara": "f_vive_huara",
+              "Medio de Transporte": "f_transporte", "Tiene Hermanos en Liceo": "f_tiene_hermanos",
+              "Cantidad Hermanos": "f_cant_hermanos", "Cursos Hermanos": "f_cursos_hermanos",
+              "Vive con": "f_vive_con", "Contacto Emergencia": "f_emerg_nom",
+              "Teléfono Emergencia": "f_t_emerg", "Parentesco Emergencia": "f_emerg_par",
+              "Sistema de Salud": "f_salud", "Enfermedad Crónica": "f_cronica",
+              "Alergias": "f_alergia", "Medicamentos": "f_meds", "Observaciones Salud": "f_obs_salud",
+              "Permanencia PIE": "f_pie", "Tipo Permanencia": "f_pie_tipo",
+              "Autoriza Uso Imagen": "f_img", "Autoriza Educación Física": "f_ef",
+              "Madre - Nombres": "f_mad_nom", "Madre - Apellido Paterno": "f_mad_pat", "Madre - Apellido Materno": "f_mad_mat",
+              "Madre - Tipo Documento": "f_mad_doc_tipo", "Madre - Número de documento": "f_mad_run",
+              "Madre - Teléfono Celular": "f_mad_cel", "Madre - Correo": "f_mad_email", "Madre - Dirección": "f_mad_dir",
+              "Padre - Nombres": "f_pad_nom", "Padre - Apellido Paterno": "f_pad_pat", "Padre - Apellido Materno": "f_pad_mat",
+              "Padre - Tipo Documento": "f_pad_doc_tipo", "Padre - Número de documento": "f_pad_run",
+              "Padre - Teléfono Celular": "f_pad_cel", "Padre - Correo": "f_pad_email", "Padre - Dirección": "f_pad_dir",
+              "Apoderado titular - Nombres": "f_tit_nom", "Apoderado titular - Apellido Paterno": "f_tit_pat", "Apoderado titular - Apellido Materno": "f_tit_mat",
+              "Apoderado titular - Vínculo Familiar": "f_tit_vin", "Apoderado titular - Tipo Documento": "f_tit_doc_tipo",
+              "Apoderado titular - Número de documento": "f_tit_run", "Apoderado titular - Teléfono Celular": "f_tit_cel",
+              "Apoderado titular - Correo": "f_tit_email", "Apoderado titular - Dirección": "f_tit_dir", "Apoderado titular - Comuna": "f_tit_com",
+              "Apoderado suplente - Nombres": "f_sup_nom", "Apoderado suplente - Apellido Paterno": "f_sup_pat", "Apoderado suplente - Apellido Materno": "f_sup_mat",
+              "Apoderado suplente - Vínculo Familiar": "f_sup_vin", "Apoderado suplente - Tipo Documento": "f_sup_doc_tipo",
+              "Apoderado suplente - Número de documento": "f_sup_run", "Apoderado suplente - Teléfono Celular": "f_sup_cel",
+              "Apoderado suplente - Correo": "f_sup_email", "Apoderado suplente - Dirección": "f_sup_dir", "Apoderado suplente - Comuna": "f_sup_com"
+            };
+            const mapped = {};
+            Object.entries(res.record).forEach(([k, v]) => {
+              const id = SHEET_TO_ID[k];
+              if (id && v !== "" && v !== null && v !== undefined) mapped[id] = v;
+            });
+            fillFields(mapped);
             showToast("Ficha 2027 actualizada cargada desde Google Sheets ✓");
           }
         }).catch(() => {});
