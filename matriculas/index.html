@@ -2195,14 +2195,16 @@
       </div>
       <div id="flow-progress" class="helper-note hidden"
         style="margin-bottom:10px;font-weight:700;color:var(--navy);font-size:13px"></div>
-      <div class="actions-bar">
-        <button type="button" class="btn btn-outline" id="btn-print-both">👁️ Vista Previa</button>
-        <div style="display:flex;gap:10px;flex-wrap:wrap">
-          <button type="button" class="btn btn-outline" id="btn-print-duplicado" style="padding:12px 18px;font-size:14px;border-color:#0f2c67;color:#0f2c67;font-weight:700">
-            🖨️ Imprimir Duplicado con Folio
+      <div class="actions-bar" style="flex-direction:column;align-items:center;gap:10px;">
+        <button type="button" class="btn btn-primary" id="btn-save-sync" style="padding:13px 28px;font-size:15.5px;background:#16a34a;border-color:#15803d;color:#ffffff;font-weight:700;">
+          ✅ Finalizar Ficha de Matrícula e Imprimir
+        </button>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;">
+          <button type="button" class="btn btn-outline" id="btn-print-duplicado" style="padding:7px 14px;font-size:12.5px;border-color:#0f2c67;color:#0f2c67;font-weight:600;">
+            🖨️ Imprimir Duplicado (Imprimir ficha)
           </button>
-          <button type="button" class="btn btn-primary" id="btn-save-sync" style="padding:12px 22px;font-size:14.5px">
-            ✅ Finalizar Ficha de Matrícula e Imprimir
+          <button type="button" class="btn btn-outline" id="btn-print-both" style="padding:7px 14px;font-size:12.5px;">
+            🔍 Vista Previa
           </button>
         </div>
       </div>
