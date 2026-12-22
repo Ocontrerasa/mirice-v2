@@ -2196,8 +2196,11 @@
       <div id="flow-progress" class="helper-note hidden"
         style="margin-bottom:10px;font-weight:700;color:var(--navy);font-size:13px"></div>
       <div class="actions-bar">
-        <button type="button" class="btn btn-outline" id="btn-print-both">🖨️ Solo Vista Impresión</button>
+        <button type="button" class="btn btn-outline" id="btn-print-both">👁️ Vista Previa</button>
         <div style="display:flex;gap:10px;flex-wrap:wrap">
+          <button type="button" class="btn btn-outline" id="btn-print-duplicado" style="padding:12px 18px;font-size:14px;border-color:#0f2c67;color:#0f2c67;font-weight:700">
+            🖨️ Imprimir Duplicado con Folio
+          </button>
           <button type="button" class="btn btn-primary" id="btn-save-sync" style="padding:12px 22px;font-size:14.5px">
             ✅ Finalizar Ficha de Matrícula e Imprimir
           </button>
@@ -3251,7 +3254,44 @@
     }
 
     document.getElementById("btn-print-both").addEventListener("click", () => {
-      renderAndPrintDual(collectData());
+      const d = collectData();
+      const runKey = normRun(d["RUN / IPE"] || "");
+      const existing = cloudEnrolled[runKey];
+      if (!d["Folio Provisorio"] && existing && (existing.folio || existing["Folio Provisorio"])) {
+        d["Folio Provisorio"] = existing.folio || existing["Folio Provisorio"];
+      }
+      const qrSvg = document.querySelector("#qr-svg-source svg").outerHTML;
+      const previewHtml =
+        buildFullCopyHtml(d, "VISTA PREVIA (NO IMPRIMIBLE)", "#475569", qrSvg) +
+        buildGuardianReceiptHtml(d, qrSvg);
+
+      const wrap = document.createElement("div");
+      wrap.className = "modal-backdrop no-print";
+      wrap.style.zIndex = "9999";
+      wrap.innerHTML = `
+        <div class="modal-card" style="max-width:900px;width:95%;max-height:90vh;overflow:auto;padding:18px;background:#fff;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;border-bottom:1px solid #e2e8f0;padding-bottom:8px;">
+            <strong style="color:#0f2c67;font-size:15px;">👁️ Vista Previa de Ficha (Solo lectura — para imprimir usa Finalizar o Imprimir Duplicado con Folio)</strong>
+            <button type="button" class="btn btn-outline" id="btn-close-preview">Cerrar ✕</button>
+          </div>
+          <div style="background:#f8fafc;padding:12px;border-radius:8px;border:1px solid #cbd5e1;">${previewHtml}</div>
+        </div>
+      `;
+      wrap.querySelector("#btn-close-preview").addEventListener("click", () => wrap.remove());
+      document.body.appendChild(wrap);
+    });
+
+    document.getElementById("btn-print-duplicado").addEventListener("click", () => {
+      const d = collectData();
+      const runKey = normRun(d["RUN / IPE"] || "");
+      const existing = cloudEnrolled[runKey];
+      const realFolio = d["Folio Provisorio"] || (existing && (existing.folio || existing["Folio Provisorio"])) || "";
+      if (!realFolio) {
+        showToast("Este estudiante aún no tiene folio oficial. Presiona 'Finalizar Ficha de Matrícula e Imprimir' para generarlo.", true);
+        return;
+      }
+      d["Folio Provisorio"] = realFolio;
+      renderAndPrintDual(d);
     });
 
     // Precarga SEGURA entregada por servidor tras login (CERO datos expuestos en el HTML)
