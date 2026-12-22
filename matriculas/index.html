@@ -3361,7 +3361,7 @@
         `<span>Solo corrige lo que cambió</span>`;
       showToast(`Datos precargados de ${rec.f_nombre}`);
       const runKeyEnr = normRun(rec.f_run || "");
-      if (runKeyEnr && cloudEnrolled[runKeyEnr] && authCredentials) {
+      if (runKeyEnr && authCredentials) {
         callSecureApi({
           action: "get_enrolled_student",
           authRut: authCredentials.rut,
