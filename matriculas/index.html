@@ -3376,6 +3376,12 @@
               if (id && v !== "" && v !== null && v !== undefined) mapped[id] = v;
             });
             fillFields(mapped);
+            cloudEnrolled[runKeyEnr] = {
+              folio: res.record["Folio Provisorio"] || "",
+              curso: res.record["Curso 2027"] || "",
+              nombre: res.record["Nombre completo"] || ""
+            };
+            updateDuplicateLockUI(rec.f_run);
             showToast("Ficha 2027 actualizada cargada desde Google Sheets ✓");
           }
         }).catch(() => {});
