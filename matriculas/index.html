@@ -3255,6 +3255,10 @@
       setTimeout(() => window.print(), 180);
     }
 
+    function normRun(v) {
+      return String(v || "").replace(/[^0-9kKa-zA-Z]/g, "").toUpperCase();
+    }
+
     document.getElementById("btn-print-both").addEventListener("click", () => {
       const d = collectData();
       const runKey = normRun(d["RUN / IPE"] || "");
