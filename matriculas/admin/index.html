@@ -413,8 +413,9 @@
     const esc = (s) => String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
 
     async function fetchAdminData(rut, clave) {
-      const resp = await fetch(GS_URL, {
+      const resp = await fetch(GS_URL + "?t=" + Date.now(), {
         method: "POST",
+        cache: "no-store",
         headers: { "Content-Type": "text/plain;charset=utf-8" },
         body: JSON.stringify({ action: "admin_list", authRut: rut, authClave: clave })
       });
@@ -779,7 +780,22 @@
     $("q-rsh").addEventListener("change", renderTable);
     $("q-flag").addEventListener("change", renderTable);
     $("btn-export-csv").addEventListener("click", exportCsv);
-    $("btn-refresh").addEventListener("click", () => creds && loadSessionAndData());
+    $("btn-refresh").addEventListener("click", async () => {
+      if (!creds) return;
+      const btn = $("btn-refresh");
+      btn.disabled = true;
+      btn.textContent = "⏳ Actualizando...";
+      try {
+        const ok = await loadSessionAndData();
+        btn.textContent = ok ? "✅ Actualizado" : "↻ Actualizar";
+        if (ok) setTimeout(() => { btn.textContent = "↻ Actualizar"; }, 1800);
+      } catch (err) {
+        alert("No se pudo actualizar los datos desde Google Sheets. Revisa tu conexión e intenta nuevamente.");
+        btn.textContent = "↻ Actualizar";
+      } finally {
+        btn.disabled = false;
+      }
+    });
     $("btn-close-modal").addEventListener("click", () => $("modal-bg").classList.add("hidden"));
     $("btn-toggle-l-pass").addEventListener("click", () => {
       const inp = $("l-pass");
