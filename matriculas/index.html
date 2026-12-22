@@ -3544,6 +3544,10 @@
         const row = JSON.parse(raw);
         const overlay = document.getElementById("login-overlay");
         if (overlay) overlay.classList.add("hidden");
+        window.onafterprint = () => {
+          try { window.close(); } catch (e) {}
+          setTimeout(() => { window.location.replace("/matriculas/admin"); }, 250);
+        };
         renderAndPrintDual(row);
       } catch (e) { }
     })();

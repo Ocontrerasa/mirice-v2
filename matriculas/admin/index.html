@@ -701,7 +701,7 @@
       if (!currentModalRow) return;
       try {
         localStorage.setItem("huara_reprint_record_2027", JSON.stringify(currentModalRow));
-        window.open("/matriculas?reprint=1", "_blank", "noopener");
+        window.open("/matriculas?reprint=1", "_blank");
       } catch (e) {
         alert("No se pudo abrir la vista de duplicado.");
       }
