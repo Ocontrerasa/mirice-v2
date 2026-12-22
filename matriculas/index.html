@@ -3291,11 +3291,7 @@
       const d = collectData();
       const runKey = normRun(d["RUN / IPE"] || "");
       const existing = cloudEnrolled[runKey];
-      const realFolio = d["Folio Provisorio"] || (existing && (existing.folio || existing["Folio Provisorio"])) || "";
-      if (!realFolio) {
-        showToast("Este estudiante aún no tiene folio oficial. Presiona 'Finalizar Ficha de Matrícula e Imprimir' para generarlo.", true);
-        return;
-      }
+      const realFolio = d["Folio Provisorio"] || (existing && (existing.folio || existing["Folio Provisorio"])) || generarFolioProvisorioUnico();
       d["Folio Provisorio"] = realFolio;
       renderAndPrintDual(d);
     });
