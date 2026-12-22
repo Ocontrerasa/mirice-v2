@@ -1189,6 +1189,14 @@
           alt="SLEP Tamarugal" class="l-slep" />
       </div>
       <h2>Acceso Funcionarios — Matrícula 2027</h2>
+      <div style="background:#eff6ff;border:1.5px solid #3b82f6;border-radius:10px;padding:12px 14px;margin-bottom:14px;text-align:left;font-size:13px;line-height:1.5;color:#1e3a8a;">
+        <div style="font-weight:800;color:#0f2c67;margin-bottom:4px;">🔄 Actualización importante — Recarga antes de continuar</div>
+        Por favor <strong>recarga tu navegador</strong> (<code>Ctrl + F5</code> o con el botón de abajo) y vuelve a iniciar sesión para trabajar con la versión actualizada del sistema.<br/><br/>
+        💙 <strong>¡Muchas gracias y mucho ánimo en esta última jornada!</strong> Han hecho un <strong>gran trabajo</strong> recibiendo y acompañando a nuestras familias del Liceo de Huara. ¡Vamos que queda muy poco! 💪
+        <div style="margin-top:8px;text-align:center;">
+          <button type="button" onclick="window.location.reload(true)" style="background:#0f2c67;color:#fff;border:none;border-radius:7px;padding:6px 14px;font-size:12.5px;font-weight:700;cursor:pointer;">🔄 Recargar navegador ahora</button>
+        </div>
+      </div>
       <p class="login-sub">Ingresa con tu RUT institucional y clave alfanumérica asignada.</p>
       <div id="login-error" class="login-err hidden"></div>
       <form id="login-form">
@@ -2272,7 +2280,12 @@
     const LOCAL_DB_KEY = "huara_prematricula_2027_registros";
     const GS_URL_KEY = "huara_prematricula_2027_gs_url_v7";
     const DEFAULT_GS_URL = "https://script.google.com/macros/s/AKfycbwtaDKihlVEgeF4EPYHwHzBTr4mOuKlzUsKtCGi_gvqy7Zg76nHnBNcIX_i9VUKuNJZ/exec";
-    const SESSION_KEY = "huara_sesion_funcionario_2027";
+    const SESSION_KEY = "huara_sesion_funcionario_2027_v2";
+    const CLIENT_APP_VERSION = "2026-12-22-final-v2";
+    try {
+      sessionStorage.removeItem("huara_sesion_funcionario_2027");
+      localStorage.removeItem(GS_URL_KEY);
+    } catch (e) {}
     let currentStaff = null;
 
     function applyStaffSession(user) {
@@ -2293,32 +2306,47 @@
 
     function showDailyWelcomePopup(user) {
       try {
-        const today = new Date().toISOString().slice(0, 10);
-        if (today !== "2026-12-21" && today !== "2026-12-22") return;
-        const key = `huara_welcome_2027_${today}_${user.rut || user.nombre}`;
+        const key = `huara_animo_jornada_final_2026_12_22_${user.rut || user.nombre}`;
         if (localStorage.getItem(key)) return;
         localStorage.setItem(key, "1");
 
-        const isDay1 = today === "2026-12-21";
-        const titulo = isDay1 ? "🎓 ¡Primer Día de Matrículas 2027!" : "🎓 ¡Último Día de Matrículas 2027!";
-        const texto = isDay1
-          ? `¡Bienvenido/a, <strong>${escHtml(user.nombre)}</strong>!<br/><br/>Hoy es el <strong>primer día de Matrículas 2027</strong>. El Liceo de Huara agradece profundamente tu compromiso, calidez y colaboración en esta jornada.`
-          : `¡Buenos días, <strong>${escHtml(user.nombre)}</strong>!<br/><br/>Hoy es el <strong>último día de Matrículas 2027</strong>. El Liceo de Huara te agradece de corazón todo el apoyo y dedicación entregados a nuestras familias.`;
+        const titulo = "💙 ¡Muchas gracias y fuerza en esta última jornada!";
+        const texto = `¡Hola, <strong>${escHtml(user.nombre)}</strong>!<br/><br/>` +
+          `Tu navegador ya quedó actualizado a la versión más reciente. Gracias de corazón por tu compromiso, paciencia y dedicación: <strong>han hecho un gran trabajo</strong> en este proceso de Matrículas 2027.<br/><br/>` +
+          `¡Mucho ánimo y coraje para cerrar con broche de oro esta última jornada por nuestras familias del Liceo de Huara! 💪🎓`;
 
         const wrap = document.createElement("div");
         wrap.className = "modal-backdrop no-print";
         wrap.innerHTML = `
-          <div class="modal-card" style="border-top:5px solid #0f2c67;max-width:460px;text-align:center;">
+          <div class="modal-card" style="border-top:5px solid #16a34a;max-width:480px;text-align:center;">
             <h3 style="margin-top:0;color:#0f2c67;font-size:19px;">${titulo}</h3>
             <p style="font-size:14px;color:#1e293b;line-height:1.6;margin:12px 0 18px;">${texto}</p>
-            <button type="button" class="btn btn-primary" style="width:100%;justify-content:center;padding:10px;">¡Comenzar jornada! 💪</button>
+            <button type="button" class="btn btn-primary" style="width:100%;justify-content:center;padding:11px;background:#16a34a;border-color:#15803d;">¡Vamos con todo! 💪</button>
           </div>
         `;
         wrap.querySelector("button").addEventListener("click", () => wrap.remove());
-        wrap.addEventListener("click", (e) => { if (e.target === wrap) wrap.remove(); });
         document.body.appendChild(wrap);
       } catch (e) { }
     }
+
+    // Verificador remoto de versión (permite desconectar y pedir recarga en vivo)
+    setInterval(async () => {
+      try {
+        const r = await fetch("/matriculas/version.json?t=" + Date.now(), { cache: "no-store" });
+        if (!r.ok) return;
+        const info = await r.json();
+        if (info && info.version && info.version !== CLIENT_APP_VERSION) {
+          sessionStorage.removeItem(SESSION_KEY);
+          authCredentials = null;
+          applyStaffSession(null);
+          const errEl = document.getElementById("login-error");
+          if (errEl) {
+            errEl.textContent = info.message || "🔄 Actualización disponible: recarga el navegador (Ctrl + F5) antes de continuar.";
+            errEl.classList.remove("hidden");
+          }
+        }
+      } catch (e) {}
+    }, 45000);
 
     let authCredentials = null;
 
