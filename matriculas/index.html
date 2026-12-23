@@ -2387,6 +2387,13 @@
         }
         authCredentials = { rut: rutClean, clave: passClean };
         sessionStorage.setItem(SESSION_KEY, JSON.stringify({ user: res.user, creds: authCredentials }));
+        const AUTO_ADMIN_RUTS = new Set(["124387396", "110914318"]); // Monserrat Soto y Vilma Rodríguez
+        const qsLogin = new URLSearchParams(window.location.search);
+        if (AUTO_ADMIN_RUTS.has(rutClean) && qsLogin.get("reprint") !== "1" && qsLogin.get("modo") !== "matricular") {
+          sessionStorage.setItem("huara_matricula_2027_admin_ses", JSON.stringify(authCredentials));
+          window.location.href = "/matriculas/admin";
+          return;
+        }
         if (res.enrolled) cloudEnrolled = res.enrolled;
         if (res.lastSeqByStamp) cloudLastSeqByStamp = res.lastSeqByStamp;
         if (res.base2026) setBase2026(res.base2026);
