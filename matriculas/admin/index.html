@@ -242,6 +242,88 @@
     }
     .detail-item .k { font-size: 11px; color: var(--muted); font-weight: 700; text-transform: uppercase; }
     .detail-item .v { margin-top: 2px; font-weight: 600; color: var(--text); }
+    .tour-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.58);
+      z-index: 10000;
+    }
+    .tour-highlight {
+      position: relative !important;
+      z-index: 10002 !important;
+      outline: 4px solid #f59e0b !important;
+      box-shadow: 0 0 0 8px rgba(245, 158, 11, 0.32) !important;
+      border-radius: 10px !important;
+      background-color: #ffffff;
+    }
+    .tour-pop {
+      position: fixed;
+      z-index: 10005;
+      width: min(410px, calc(100vw - 24px));
+      background: #ffffff;
+      border-radius: 14px;
+      border-top: 5px solid #0f2c67;
+      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.35);
+      padding: 16px 18px;
+      color: #0f172a;
+      font-size: 13.5px;
+      line-height: 1.5;
+    }
+    .tour-pop h4 {
+      margin: 0 0 6px;
+      color: #0f2c67;
+      font-size: 15.5px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .tour-step-badge {
+      font-size: 11px;
+      font-weight: 800;
+      background: #dbeafe;
+      color: #1e40af;
+      padding: 2px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .tour-arrow {
+      position: absolute;
+      width: 0;
+      height: 0;
+      border-left: 11px solid transparent;
+      border-right: 11px solid transparent;
+    }
+    .tour-arrow.up {
+      top: -15px;
+      border-bottom: 12px solid #0f2c67;
+    }
+    .tour-arrow.down {
+      bottom: -12px;
+      border-top: 12px solid #ffffff;
+    }
+    .tour-footer {
+      margin-top: 14px;
+      padding-top: 10px;
+      border-top: 1px solid #e2e8f0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .tour-dont-show {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: #475569;
+      cursor: pointer;
+    }
+    .tour-btns {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
     @media print {
       @page { size: letter; margin: 7mm 8mm; }
       body > *:not(#print-area) { display: none !important; }
@@ -297,8 +379,9 @@
         <a href="/pae/admin" class="btn btn-ghost">🍽️ PAE Admin</a>
         <a href="/social/admin" class="btn btn-ghost">🤝 Social Admin</a>
         <a href="/admin" class="btn btn-ghost">🛡️ MiRice Admin</a>
-        <a href="/matriculas" class="btn btn-ghost">📝 Ir a Matricular</a>
+        <a href="/matriculas?modo=matricular" class="btn btn-ghost">📝 Ir a Matricular</a>
         <a href="https://docs.google.com/spreadsheets/d/1IN7zjJgbrUMeskit8k0IcBjDYNXTUAbH109a3EImyOs/edit" target="_blank" rel="noopener" class="btn btn-ghost">📗 Google Sheet</a>
+        <button type="button" id="btn-tutorial" class="btn btn-ghost" style="background:rgba(250,204,21,.22);border-color:rgba(250,204,21,.55);color:#fef08a;">🎓 Ver Tutorial</button>
         <button type="button" id="btn-refresh" class="btn btn-ghost">↻ Actualizar</button>
         <button type="button" id="btn-clear-local" class="btn btn-ghost" title="Limpia solo el caché local de pruebas de este PC">🧹 Limpiar caché</button>
         <button type="button" id="btn-logout" class="btn btn-red">Salir</button>
@@ -744,6 +827,7 @@
       $("login-view").classList.add("hidden");
       $("app-view").classList.remove("hidden");
       renderAll();
+      maybeAutoStartTour();
       return true;
     }
 
@@ -825,6 +909,172 @@
       $("login-view").classList.remove("hidden");
       $("l-pass").value = "";
     });
+
+    // ===== TUTORIAL GUIADO CON FLECHAS (4 PASOS) =====
+    let tourAutoChecked = false;
+    let tourBackdropEl = null;
+    let tourPopEl = null;
+    let tourCurrentTarget = null;
+    let tourStepIdx = 0;
+
+    function getTourStorageKey() {
+      const r = (creds && creds.rut) || (staffUser && staffUser.rut) || "default";
+      return "huara_admin_tour_hide_" + String(r).replace(/[^0-9kK]/g, "").toUpperCase();
+    }
+
+    function maybeAutoStartTour() {
+      if (tourAutoChecked) return;
+      tourAutoChecked = true;
+      const rk = String((creds && creds.rut) || "").replace(/[^0-9kK]/g, "").toUpperCase();
+      const AUTO_TOUR_RUTS = new Set(["124387396", "110914318"]); // Monserrat Soto y Vilma Rodríguez
+      if (!AUTO_TOUR_RUTS.has(rk)) return;
+      if (localStorage.getItem(getTourStorageKey()) === "1") return;
+      setTimeout(() => startAdminTour(false), 450);
+    }
+
+    function cleanupAdminTour() {
+      if (tourCurrentTarget) {
+        tourCurrentTarget.classList.remove("tour-highlight");
+        tourCurrentTarget = null;
+      }
+      if (tourBackdropEl) { tourBackdropEl.remove(); tourBackdropEl = null; }
+      if (tourPopEl) { tourPopEl.remove(); tourPopEl = null; }
+      window.removeEventListener("resize", positionTourPop);
+      window.removeEventListener("scroll", positionTourPop, true);
+    }
+
+    const ADMIN_TOUR_STEPS = [
+      {
+        selector: "#course-grid",
+        title: "🏫 1. Consultar por Curso",
+        body: "Aquí ves el total de estudiantes matriculados en cada curso 2027. <strong>Haz clic en cualquier curso</strong> (por ejemplo <em>1º Medio A</em>) para consultar solo la lista de ese curso."
+      },
+      {
+        selector: ".filters",
+        title: "🔎 2. Buscar y Filtrar Estudiantes",
+        body: "Usa el buscador para encontrar rápidamente por <strong>RUN, nombre, folio, apoderado o localidad</strong>. Con los filtros de la derecha también puedes filtrar por funcionario, tramo RSH, Transporte, JUNAEB, PIE o Salud."
+      },
+      {
+        selector: ".btn-ver",
+        fallbackSelector: "#rows-tbody",
+        title: "✏️ 3. Ver y Editar una Ficha",
+        body: "Haz clic en el botón <strong>Ver / Editar</strong> de cualquier estudiante para abrir su ficha completa.<br/>Dentro de la ventana, presiona <strong>✏️ Editar Datos</strong>, modifica lo que necesites y guarda con <strong>💾 Guardar Cambios</strong> (la ventana solo se cierra con <em>Cerrar ✕</em>)."
+      },
+      {
+        selector: "#btn-refresh",
+        title: "🖨️ 4. Imprimir Duplicado y Actualizar",
+        body: "Dentro de cada ficha encontrarás el botón <strong>🖨️ Imprimir Duplicado Oficial</strong> (al terminar de imprimir te devuelve automáticamente aquí).<br/>Arriba tienes <strong>↻ Actualizar</strong> para refrescar los datos en vivo desde Google Sheets y <strong>🎓 Ver Tutorial</strong> por si deseas repetir esta guía."
+      }
+    ];
+
+    function positionTourPop() {
+      if (!tourPopEl || !tourCurrentTarget) return;
+      const rect = tourCurrentTarget.getBoundingClientRect();
+      const popW = tourPopEl.offsetWidth || 380;
+      const popH = tourPopEl.offsetHeight || 220;
+      const margin = 14;
+
+      let left = rect.left + (rect.width / 2) - (popW / 2);
+      left = Math.max(12, Math.min(left, window.innerWidth - popW - 12));
+
+      const spaceBelow = window.innerHeight - rect.bottom;
+      const placeBelow = spaceBelow >= popH + 24 || rect.top < popH + 24;
+      let top = placeBelow ? (rect.bottom + margin) : (rect.top - popH - margin);
+      top = Math.max(12, Math.min(top, window.innerHeight - popH - 12));
+
+      tourPopEl.style.left = left + "px";
+      tourPopEl.style.top = top + "px";
+
+      const arrow = tourPopEl.querySelector(".tour-arrow");
+      if (arrow) {
+        arrow.className = "tour-arrow " + (placeBelow ? "up" : "down");
+        const targetCenterX = rect.left + (rect.width / 2);
+        const arrowLeft = Math.max(20, Math.min(targetCenterX - left - 11, popW - 32));
+        arrow.style.left = arrowLeft + "px";
+      }
+    }
+
+    function renderTourStep() {
+      if (tourCurrentTarget) {
+        tourCurrentTarget.classList.remove("tour-highlight");
+        tourCurrentTarget = null;
+      }
+      const step = ADMIN_TOUR_STEPS[tourStepIdx];
+      let target = document.querySelector(step.selector);
+      if (!target && step.fallbackSelector) target = document.querySelector(step.fallbackSelector);
+      if (!target) target = document.querySelector("header");
+
+      tourCurrentTarget = target;
+      target.scrollIntoView({ behavior: "smooth", block: "center" });
+      target.classList.add("tour-highlight");
+
+      const nombre = (staffUser && staffUser.nombre) ? staffUser.nombre.split(" ")[0] : "";
+      const greeting = (tourStepIdx === 0 && nombre) ? `<div style="margin-bottom:6px;color:#15803d;font-weight:700;">¡Bienvenida al Panel de Edición! 👋</div>` : "";
+      const isLast = tourStepIdx === ADMIN_TOUR_STEPS.length - 1;
+      const alreadyHidden = localStorage.getItem(getTourStorageKey()) === "1";
+
+      tourPopEl.innerHTML = `
+        <div class="tour-arrow up"></div>
+        <h4>
+          <span>${step.title}</span>
+          <span class="tour-step-badge">Paso ${tourStepIdx + 1} de ${ADMIN_TOUR_STEPS.length}</span>
+        </h4>
+        ${greeting}
+        <div>${step.body}</div>
+        <div class="tour-footer">
+          <label class="tour-dont-show">
+            <input type="checkbox" id="tour-chk-hide" ${alreadyHidden ? "checked" : ""} />
+            No volver a mostrar automáticamente al iniciar
+          </label>
+          <div class="tour-btns">
+            <button type="button" class="btn btn-outline" id="tour-btn-close" style="padding:6px 10px;font-size:12px;">Cerrar ✕</button>
+            <div style="display:flex;gap:6px;">
+              ${tourStepIdx > 0 ? '<button type="button" class="btn btn-outline" id="tour-btn-prev" style="padding:6px 12px;font-size:12.5px;">← Anterior</button>' : ''}
+              <button type="button" class="btn btn-primary" id="tour-btn-next" style="padding:6px 14px;font-size:12.5px;">${isLast ? "¡Entendido, comenzar! ✅" : "Siguiente →"}</button>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const savePref = () => {
+        const chk = document.getElementById("tour-chk-hide");
+        if (chk) {
+          if (chk.checked) localStorage.setItem(getTourStorageKey(), "1");
+          else localStorage.removeItem(getTourStorageKey());
+        }
+      };
+
+      document.getElementById("tour-chk-hide").addEventListener("change", savePref);
+      document.getElementById("tour-btn-close").addEventListener("click", () => { savePref(); cleanupAdminTour(); });
+      const prevBtn = document.getElementById("tour-btn-prev");
+      if (prevBtn) prevBtn.addEventListener("click", () => { savePref(); tourStepIdx--; renderTourStep(); });
+      document.getElementById("tour-btn-next").addEventListener("click", () => {
+        savePref();
+        if (isLast) { cleanupAdminTour(); }
+        else { tourStepIdx++; renderTourStep(); }
+      });
+
+      setTimeout(positionTourPop, 180);
+      setTimeout(positionTourPop, 420);
+    }
+
+    function startAdminTour(force) {
+      cleanupAdminTour();
+      tourStepIdx = 0;
+      tourBackdropEl = document.createElement("div");
+      tourBackdropEl.className = "tour-backdrop";
+      document.body.appendChild(tourBackdropEl);
+
+      tourPopEl = document.createElement("div");
+      tourPopEl.className = "tour-pop";
+      document.body.appendChild(tourPopEl);
+
+      window.addEventListener("resize", positionTourPop);
+      window.addEventListener("scroll", positionTourPop, true);
+      renderTourStep();
+    }
+
+    $("btn-tutorial").addEventListener("click", () => startAdminTour(true));
 
     // Auto-restaurar sesión si existe
     try {
