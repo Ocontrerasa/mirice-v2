@@ -23,6 +23,10 @@
       "destination": "/api/clave?pae_ruta=$1"
     },
     {
+      "source": "/api/matricula-backup",
+      "destination": "/api/clave?accion=matricula-backup"
+    },
+    {
       "source": "/postulacion-pae",
       "destination": "/pae-2027"
     }

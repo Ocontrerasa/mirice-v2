@@ -232,6 +232,14 @@ module.exports = async function handler(req, res) {
     return require('./_pae/router')(req, res);
   }
 
+  let accionInit = '';
+  try {
+    accionInit = new URL(req.url, 'http://interno').searchParams.get('accion') || '';
+  } catch (e) {}
+  if (accionInit === 'matricula-backup') {
+    return require('./_matricula-backup')(req, res);
+  }
+
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'metodo_no_permitido' });
   }
